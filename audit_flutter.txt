@@ -1,0 +1,611 @@
+﻿
+===== pubspec.yaml =====
+
+name: meditrack
+description: "A new Flutter project."
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  google_fonts: ^9.0.0
+  flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  dio: ^5.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # To add assets to your application, add an assets section, like this:
+  # assets:
+  #   - images/a_dot_burr.jpeg
+  #   - images/a_dot_ham.jpeg
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  # fonts:
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf
+  #       - asset: fonts/Schyler-Italic.ttf
+  #         style: italic
+  #   - family: Trajan Pro
+  #     fonts:
+  #       - asset: fonts/TrajanPro.ttf
+  #       - asset: fonts/TrajanPro_Bold.ttf
+  #         weight: 700
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/to/font-from-package
+
+===== lib\main.dart =====
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ProviderScope(child: MediTrackApp()));
+}
+
+===== lib\app.dart =====
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'core/constants/app_strings.dart';
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+
+class MediTrackApp extends ConsumerWidget {
+  const MediTrackApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      title: AppStrings.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}
+
+===== lib\features\medications\domain\medication.dart =====
+
+import '../../../core/utils/date_format.dart';
+
+enum DoseStatus {
+  pending,
+  taken,
+  skipped,
+  missed;
+
+  static DoseStatus parse(Object? v) => DoseStatus.values.firstWhere(
+        (s) => s.name == v,
+        orElse: () => DoseStatus.pending,
+      );
+}
+
+enum MedicationForm {
+  tablet,
+  capsule,
+  syrup,
+  injection,
+  drops,
+  other;
+
+  String get label => name[0].toUpperCase() + name.substring(1);
+
+  static MedicationForm parse(Object? v) => MedicationForm.values.firstWhere(
+        (f) => f.name == v,
+        orElse: () => MedicationForm.other,
+      );
+}
+
+/// One scheduled intake of a medicine today.
+class DoseItem {
+  const DoseItem({
+    required this.scheduleId,
+    required this.medicationId,
+    required this.medicationName,
+    required this.dosage,
+    required this.form,
+    required this.time,
+    required this.status,
+  });
+
+  final String scheduleId;
+  final String medicationId;
+  final String medicationName;
+  final String dosage;
+  final MedicationForm form;
+  final String time; // "HH:MM"
+  final DoseStatus status;
+
+  factory DoseItem.fromJson(Map<String, dynamic> j) => DoseItem(
+        scheduleId: j['schedule_id'] as String,
+        medicationId: j['medication_id'] as String,
+        medicationName: j['medication_name'] as String,
+        dosage: j['dosage'] as String,
+        form: MedicationForm.parse(j['form']),
+        time: j['time'] as String,
+        status: DoseStatus.parse(j['status']),
+      );
+}
+
+class Medication {
+  const Medication({
+    required this.id,
+    required this.name,
+    required this.dosage,
+    required this.form,
+    required this.times,
+    required this.stockQuantity,
+    required this.lowStockThreshold,
+    required this.startDate,
+    this.instructions,
+    this.endDate,
+  });
+
+  final String id;
+  final String name;
+  final String dosage;
+  final MedicationForm form;
+  final String? instructions;
+  final List<String> times; // "HH:MM"
+  final int stockQuantity;
+  final int lowStockThreshold;
+  final DateTime startDate;
+  final DateTime? endDate;
+
+  bool get isLowStock => stockQuantity <= lowStockThreshold;
+
+  factory Medication.fromJson(Map<String, dynamic> j) => Medication(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        dosage: j['dosage'] as String,
+        form: MedicationForm.parse(j['form']),
+        instructions: j['instructions'] as String?,
+        times: [
+          for (final s in (j['schedules'] as List))
+            (s as Map)['time_of_day'] as String,
+        ],
+        stockQuantity: j['stock_quantity'] as int,
+        lowStockThreshold: j['low_stock_threshold'] as int,
+        startDate: DateTime.parse(j['start_date'] as String),
+        endDate: j['end_date'] == null
+            ? null
+            : DateTime.parse(j['end_date'] as String),
+      );
+}
+
+class NewMedication {
+  const NewMedication({
+    required this.name,
+    required this.dosage,
+    required this.form,
+    required this.times,
+    required this.stockQuantity,
+    required this.lowStockThreshold,
+    this.instructions,
+    this.endDate,
+  });
+
+  final String name;
+  final String dosage;
+  final MedicationForm form;
+  final List<String> times;
+  final int stockQuantity;
+  final int lowStockThreshold;
+  final String? instructions;
+  final DateTime? endDate;
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'dosage': dosage,
+        'form': form.name,
+        'times': times,
+        'stock_quantity': stockQuantity,
+        'low_stock_threshold': lowStockThreshold,
+        if (instructions != null && instructions!.isNotEmpty)
+          'instructions': instructions,
+        if (endDate != null) 'end_date': isoDate(endDate!),
+      };
+
+  /// Body for PATCH (edit). Optional fields are sent as explicit nulls when
+  /// empty so that clearing them in the form clears them on the server too.
+  Map<String, dynamic> toUpdateJson() => {
+        'name': name,
+        'dosage': dosage,
+        'form': form.name,
+        'times': times,
+        'stock_quantity': stockQuantity,
+        'low_stock_threshold': lowStockThreshold,
+        'instructions':
+            (instructions == null || instructions!.isEmpty) ? null : instructions,
+        'end_date': endDate == null ? null : isoDate(endDate!),
+      };
+}
+
+===== lib\features\medications\domain\medication_repository.dart =====
+
+import 'medication.dart';
+
+abstract interface class MedicationRepository {
+  Future<List<Medication>> list();
+  Future<Medication> get(String id);
+  Future<Medication> create(NewMedication medication);
+
+  /// Edits an existing medicine (all form fields).
+  Future<Medication> update(String id, NewMedication medication);
+
+  Future<Medication> updateStock(String id, int stockQuantity);
+  Future<void> delete(String id);
+
+  /// Sets today's dose to taken / skipped / pending (undo).
+  Future<DoseItem> setDoseStatus(String scheduleId, DoseStatus status);
+}
+
+===== lib\features\medications\data\remote_medication_repository.dart =====
+
+import '../../../core/network/protected_api.dart';
+import '../domain/medication.dart';
+import '../domain/medication_repository.dart';
+
+class RemoteMedicationRepository implements MedicationRepository {
+  RemoteMedicationRepository(this._api);
+  final ProtectedApi _api;
+
+  static Map<String, dynamic> _map(Object? e) =>
+      Map<String, dynamic>.from(e as Map);
+
+  @override
+  Future<List<Medication>> list() async {
+    final json = await _api.get('/api/medications');
+    return [for (final e in json['items'] as List) Medication.fromJson(_map(e))];
+  }
+
+  @override
+  Future<Medication> get(String id) async =>
+      Medication.fromJson(await _api.get('/api/medications/$id'));
+
+  @override
+  Future<Medication> create(NewMedication m) async =>
+      Medication.fromJson(await _api.post('/api/medications', body: m.toJson()));
+
+  @override
+  Future<Medication> update(String id, NewMedication m) async =>
+      Medication.fromJson(
+          await _api.patch('/api/medications/$id', body: m.toUpdateJson()));
+
+  @override
+  Future<Medication> updateStock(String id, int stockQuantity) async =>
+      Medication.fromJson(await _api
+          .patch('/api/medications/$id', body: {'stock_quantity': stockQuantity}));
+
+  @override
+  Future<void> delete(String id) async {
+    await _api.delete('/api/medications/$id');
+  }
+
+  @override
+  Future<DoseItem> setDoseStatus(String scheduleId, DoseStatus status) async =>
+      DoseItem.fromJson(await _api.put('/api/medications/doses/$scheduleId',
+          body: {'status': status.name}));
+}
+
+===== lib\features\medications\presentation\providers\medication_actions_provider.dart =====
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/network/api_error_message.dart';
+import '../../../dashboard/presentation/providers/dashboard_provider.dart';
+import '../../domain/medication.dart';
+import 'medication_provider.dart';
+
+class MedicationActionState {
+  const MedicationActionState({this.isSaving = false, this.errorMessage});
+  final bool isSaving;
+  final String? errorMessage;
+}
+
+final medicationActionsProvider =
+    NotifierProvider<MedicationActions, MedicationActionState>(
+        MedicationActions.new);
+
+/// All medicine WRITE operations (add / edit / stock / delete) go through here:
+///  * one request at a time (blocks double-taps),
+///  * a readable error message instead of raw exceptions,
+///  * after success every screen that shows medicine data is refreshed,
+///    including the Dashboard summary.
+class MedicationActions extends Notifier<MedicationActionState> {
+  @override
+  MedicationActionState build() => const MedicationActionState();
+
+  void clearError() {
+    if (state.errorMessage != null) state = const MedicationActionState();
+  }
+
+  Future<bool> create(NewMedication m) =>
+      _run(() => ref.read(medicationRepositoryProvider).create(m));
+
+  Future<bool> update(String id, NewMedication m) =>
+      _run(() => ref.read(medicationRepositoryProvider).update(id, m));
+
+  Future<bool> updateStock(String id, int stock) =>
+      _run(() => ref.read(medicationRepositoryProvider).updateStock(id, stock));
+
+  Future<bool> delete(String id) =>
+      _run(() => ref.read(medicationRepositoryProvider).delete(id));
+
+  Future<bool> _run(Future<Object?> Function() operation) async {
+    if (state.isSaving) return false;
+    state = const MedicationActionState(isSaving: true);
+    try {
+      await operation();
+      ref.read(healthDataRefresherProvider)();
+      state = const MedicationActionState();
+      return true;
+    } catch (e) {
+      state = MedicationActionState(errorMessage: describeApiError(e));
+      return false;
+    }
+  }
+}
+
+===== lib\features\medications\presentation\providers\medication_provider.dart =====
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/network/no_retry.dart';
+
+import '../../../authentication/presentation/providers/protected_api_provider.dart';
+import '../../data/remote_medication_repository.dart';
+import '../../domain/medication.dart';
+import '../../domain/medication_repository.dart';
+
+final medicationRepositoryProvider = Provider<MedicationRepository>(
+  (ref) => RemoteMedicationRepository(ref.watch(protectedApiProvider)),
+);
+
+/// Auto-disposed: leaving the signed-in area (logout) discards the cache, so
+/// the next account never sees the previous account's medicines.
+final medicationsProvider = FutureProvider.autoDispose<List<Medication>>(
+  (ref) => ref.watch(medicationRepositoryProvider).list(),
+  retry: noRetry,
+);
+
+final medicineDetailsProvider =
+    FutureProvider.autoDispose.family<Medication, String>(
+  (ref, id) => ref.watch(medicationRepositoryProvider).get(id),
+  retry: noRetry,
+);
+
+===== lib\features\medications\presentation\widgets\dose_actions.dart =====
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/constants/health_strings.dart';
+import '../../../../core/network/api_error_message.dart';
+import '../../../dashboard/presentation/providers/dashboard_provider.dart';
+import '../../domain/medication.dart';
+import '../providers/medication_provider.dart';
+
+/// Records a dose outcome, then refreshes every screen that shows it.
+Future<void> updateDoseStatus(
+  BuildContext context,
+  WidgetRef ref,
+  DoseItem dose,
+  DoseStatus status,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(medicationRepositoryProvider).setDoseStatus(dose.scheduleId, status);
+    refreshHealthData(ref);
+  } catch (e) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(describeApiError(e))));
+  }
+}
+
+/// Three-dot menu on a dose: taken / skip / undo.
+class DoseMenu extends ConsumerWidget {
+  const DoseMenu({super.key, required this.dose});
+  final DoseItem dose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<DoseStatus>(
+      tooltip: 'Dose options for ${dose.medicationName}',
+      icon: const Icon(Icons.more_vert_rounded),
+      onSelected: (s) => updateDoseStatus(context, ref, dose, s),
+      itemBuilder: (_) => [
+        if (dose.status != DoseStatus.taken)
+          const PopupMenuItem(
+              value: DoseStatus.taken, child: Text(HealthStrings.doseTaken)),
+        if (dose.status != DoseStatus.skipped)
+          const PopupMenuItem(
+              value: DoseStatus.skipped, child: Text(HealthStrings.doseSkip)),
+        if (dose.status == DoseStatus.taken || dose.status == DoseStatus.skipped)
+          const PopupMenuItem(
+              value: DoseStatus.pending, child: Text(HealthStrings.doseUndo)),
+      ],
+    );
+  }
+}
+
+===== android\app\build.gradle.kts =====
+
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+}
+
+android {
+    namespace = "com.meditrack.meditrack"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId = "com.meditrack.meditrack"
+        // You can update the following values to match your application needs.
+        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
+        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
+        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
+        // flag during build.
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+
+    buildTypes {
+        release {
+            // TODO: Add your own signing config for the release build.
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+flutter {
+    source = "../.."
+}
+
+===== android\app\build.gradle =====
+
+
+===== android\app\src\main\AndroidManifest.xml =====
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application
+        android:label="meditrack"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Opens the app from meditrack:///reset-password?token=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="meditrack"/>
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>

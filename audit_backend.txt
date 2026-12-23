@@ -1,0 +1,1059 @@
+﻿
+===== backend\app\models.py =====
+
+import uuid
+from datetime import date, datetime, time
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Time,
+    UniqueConstraint,
+    Uuid,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    full_name: Mapped[str] = mapped_column(String(100))
+    # Always stored lower-cased, so the unique constraint is case-insensitive.
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    phone_number: Mapped[str] = mapped_column(String(20))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class PasswordResetToken(Base):
+    """Only a SHA-256 hash of the emailed token is stored, so a database leak
+    does not let anyone reset passwords."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Medication(Base):
+    """A medicine one user takes. Every query filters on user_id."""
+
+    __tablename__ = "medications"
+    __table_args__ = (
+        CheckConstraint("stock_quantity >= 0", name="ck_medications_stock_non_negative"),
+        CheckConstraint(
+            "low_stock_threshold >= 0", name="ck_medications_threshold_non_negative"
+        ),
+        CheckConstraint(
+            "end_date IS NULL OR end_date >= start_date",
+            name="ck_medications_end_after_start",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    dosage: Mapped[str] = mapped_column(String(50))
+    form: Mapped[str] = mapped_column(String(20), default="tablet")
+    instructions: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    stock_quantity: Mapped[int] = mapped_column(Integer, default=0)
+    low_stock_threshold: Mapped[int] = mapped_column(Integer, default=5)
+    # True once a low-stock notification was sent, so it is not repeated.
+    low_stock_notified: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    schedules: Mapped[list["MedicationSchedule"]] = relationship(
+        back_populates="medication",
+        cascade="all, delete-orphan",
+        order_by="MedicationSchedule.time_of_day",
+    )
+
+
+class MedicationSchedule(Base):
+    """One daily intake time of a medication."""
+
+    __tablename__ = "medication_schedules"
+    __table_args__ = (UniqueConstraint("medication_id", "time_of_day"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    medication_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("medications.id", ondelete="CASCADE"), index=True
+    )
+    time_of_day: Mapped[time] = mapped_column(Time)
+
+    medication: Mapped[Medication] = relationship(back_populates="schedules")
+
+
+class DoseLog(Base):
+    """A recorded outcome (taken / skipped) for one scheduled dose on one day.
+    No row means pending, or missed once the grace period has passed."""
+
+    __tablename__ = "dose_logs"
+    __table_args__ = (UniqueConstraint("schedule_id", "scheduled_date"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    schedule_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("medication_schedules.id", ondelete="CASCADE"), index=True
+    )
+    scheduled_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10))  # taken | skipped
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(120))
+    doctor_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))  # low_stock | appointment | ...
+    title: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(String(300))
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+===== backend\app\health_logic.py =====
+
+"""Pure-ish business rules shared by the dashboard and medication routers."""
+from datetime import datetime, timedelta
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.clock import ClientClock
+from app.models import DoseLog, Medication, MedicationSchedule, Notification
+from app.schemas_health import AdherenceOut, TodayDoseOut
+
+# A dose still counts as "pending" this long after its scheduled time.
+MISSED_AFTER = timedelta(minutes=60)
+
+
+def dose_status(schedule: MedicationSchedule, log: DoseLog | None, clock: ClientClock) -> str:
+    if log is not None:
+        return log.status
+    due = datetime.combine(clock.today, schedule.time_of_day)
+    return "missed" if clock.now > due + MISSED_AFTER else "pending"
+
+
+def to_today_dose(
+    med: Medication, schedule: MedicationSchedule, log: DoseLog | None, clock: ClientClock
+) -> TodayDoseOut:
+    return TodayDoseOut(
+        schedule_id=schedule.id,
+        medication_id=med.id,
+        medication_name=med.name,
+        dosage=med.dosage,
+        form=med.form,
+        time=schedule.time_of_day.strftime("%H:%M"),
+        status=dose_status(schedule, log, clock),  # type: ignore[arg-type]
+        recorded_at=log.recorded_at if log else None,
+    )
+
+
+def todays_doses(db: Session, user_id, clock: ClientClock) -> list[TodayDoseOut]:
+    today = clock.today
+    meds = db.scalars(
+        select(Medication)
+        .options(selectinload(Medication.schedules))
+        .where(
+            Medication.user_id == user_id,
+            Medication.is_active.is_(True),
+            Medication.start_date <= today,
+            or_(Medication.end_date.is_(None), Medication.end_date >= today),
+        )
+    ).all()
+    logs = {
+        log.schedule_id: log
+        for log in db.scalars(
+            select(DoseLog).where(
+                DoseLog.user_id == user_id, DoseLog.scheduled_date == today
+            )
+        )
+    }
+    doses = [
+        to_today_dose(m, s, logs.get(s.id), clock) for m in meds for s in m.schedules
+    ]
+    doses.sort(key=lambda d: (d.time, d.medication_name.lower()))
+    return doses
+
+
+def adherence(doses: list[TodayDoseOut]) -> AdherenceOut:
+    count = lambda s: sum(1 for d in doses if d.status == s)  # noqa: E731
+    total = len(doses)
+    taken = count("taken")
+    return AdherenceOut(
+        total=total,
+        taken=taken,
+        skipped=count("skipped"),
+        missed=count("missed"),
+        pending=count("pending"),
+        percent=round(100 * taken / total) if total else 0,
+    )
+
+
+def sync_low_stock_notification(db: Session, med: Medication) -> None:
+    """Creates at most one notification per low-stock episode."""
+    low = med.stock_quantity <= med.low_stock_threshold
+    if low and not med.low_stock_notified:
+        db.add(
+            Notification(
+                user_id=med.user_id,
+                kind="low_stock",
+                title=f"Low stock: {med.name}",
+                body=f"Only {med.stock_quantity} left. Time to refill.",
+            )
+        )
+        med.low_stock_notified = True
+    elif not low and med.low_stock_notified:
+        med.low_stock_notified = False
+
+===== backend\app\schemas_health.py =====
+
+"""Request / response models for medications, doses, appointments,
+notifications and the dashboard."""
+import uuid
+from datetime import date, datetime, time
+from typing import Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
+
+MedicationForm = Literal["tablet", "capsule", "syrup", "injection", "drops", "other"]
+DoseStatus = Literal["pending", "taken", "skipped", "missed"]
+
+
+def _clean(v: str | None) -> str | None:
+    if v is None:
+        return None
+    v = " ".join(v.split())
+    return v or None
+
+
+# ---------------- medications ----------------
+def _normalize_times(v: list[time]) -> list[time]:
+    v = [t.replace(second=0, microsecond=0, tzinfo=None) for t in v]
+    if len(set(v)) != len(v):
+        raise ValueError("Each intake time must be different.")
+    return sorted(v)
+
+
+class MedicationCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    dosage: str = Field(min_length=1, max_length=50)
+    form: MedicationForm = "tablet"
+    instructions: str | None = Field(default=None, max_length=300)
+    times: list[time] = Field(min_length=1, max_length=10)
+    start_date: date | None = None
+    end_date: date | None = None
+    stock_quantity: int = Field(default=0, ge=0, le=100_000)
+    low_stock_threshold: int = Field(default=5, ge=0, le=100_000)
+
+    @field_validator("name", "dosage")
+    @classmethod
+    def _text(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("This field cannot be empty.")
+        return v
+
+    @field_validator("instructions")
+    @classmethod
+    def _instr(cls, v: str | None) -> str | None:
+        return _clean(v)
+
+    @field_validator("times")
+    @classmethod
+    def _times(cls, v: list[time]) -> list[time]:
+        return _normalize_times(v)
+
+    @model_validator(mode="after")
+    def _dates(self) -> "MedicationCreate":
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("End date cannot be before the start date.")
+        return self
+
+
+class MedicationUpdate(BaseModel):
+    """Partial update: only the fields that are sent are changed.
+
+    `instructions` and `end_date` may be sent as null to clear them.
+    The owner (user_id), start_date and activity flags cannot be changed here;
+    unknown fields are ignored, so they can never be mass-assigned.
+    """
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    dosage: str | None = Field(default=None, min_length=1, max_length=50)
+    form: MedicationForm | None = None
+    instructions: str | None = Field(default=None, max_length=300)
+    times: list[time] | None = Field(default=None, min_length=1, max_length=10)
+    end_date: date | None = None
+    stock_quantity: int | None = Field(default=None, ge=0, le=100_000)
+    low_stock_threshold: int | None = Field(default=None, ge=0, le=100_000)
+
+    @field_validator("name", "dosage")
+    @classmethod
+    def _text(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("This field cannot be empty.")
+        return v
+
+    @field_validator("instructions")
+    @classmethod
+    def _instr(cls, v: str | None) -> str | None:
+        return _clean(v)
+
+    @field_validator("times")
+    @classmethod
+    def _times(cls, v: list[time] | None) -> list[time] | None:
+        return None if v is None else _normalize_times(v)
+
+    @model_validator(mode="after")
+    def _shape(self) -> "MedicationUpdate":
+        if not self.model_fields_set:
+            raise ValueError("Send at least one field to update.")
+        for field in (
+            "name", "dosage", "form", "times", "stock_quantity", "low_stock_threshold"
+        ):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null.")
+        return self
+
+
+class MedicationStockUpdate(BaseModel):
+    stock_quantity: int = Field(ge=0, le=100_000)
+
+
+class ScheduleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    time_of_day: time
+
+    @field_serializer("time_of_day")
+    def _t(self, v: time) -> str:
+        return v.strftime("%H:%M")
+
+
+class MedicationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    dosage: str
+    form: str
+    instructions: str | None
+    start_date: date
+    end_date: date | None
+    stock_quantity: int
+    low_stock_threshold: int
+    is_active: bool
+    schedules: list[ScheduleOut]
+    created_at: datetime
+    updated_at: datetime
+
+
+class MedicationList(BaseModel):
+    items: list[MedicationOut]
+    count: int
+
+
+# ---------------- doses ----------------
+class DoseStatusUpdate(BaseModel):
+    status: Literal["taken", "skipped", "pending"]
+
+
+class TodayDoseOut(BaseModel):
+    schedule_id: uuid.UUID
+    medication_id: uuid.UUID
+    medication_name: str
+    dosage: str
+    form: str
+    time: str  # "HH:MM"
+    status: DoseStatus
+    recorded_at: datetime | None = None
+
+
+class AdherenceOut(BaseModel):
+    total: int
+    taken: int
+    skipped: int
+    missed: int
+    pending: int
+    percent: int
+
+
+class TodayOut(BaseModel):
+    date: date
+    items: list[TodayDoseOut]
+    adherence: AdherenceOut
+
+
+# ---------------- appointments ----------------
+class AppointmentCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    doctor_name: str | None = Field(default=None, max_length=100)
+    location: str | None = Field(default=None, max_length=200)
+    notes: str | None = Field(default=None, max_length=500)
+    starts_at: datetime
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Title cannot be empty.")
+        return v
+
+    @field_validator("doctor_name", "location", "notes")
+    @classmethod
+    def _opt(cls, v: str | None) -> str | None:
+        return _clean(v)
+
+    @field_validator("starts_at")
+    @classmethod
+    def _aware(cls, v: datetime) -> datetime:
+        if v.tzinfo is None:
+            raise ValueError("starts_at must include a time zone, e.g. 2026-12-20T10:30:00+05:30.")
+        return v
+
+
+class AppointmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    doctor_name: str | None
+    location: str | None
+    notes: str | None
+    starts_at: datetime
+
+
+class AppointmentList(BaseModel):
+    items: list[AppointmentOut]
+    count: int
+
+
+# ---------------- notifications ----------------
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    kind: str
+    title: str
+    body: str
+    is_read: bool
+    created_at: datetime
+
+
+class NotificationList(BaseModel):
+    items: list[NotificationOut]
+    count: int
+    unread_count: int
+
+
+# ---------------- dashboard ----------------
+class DashboardUser(BaseModel):
+    id: uuid.UUID
+    full_name: str
+
+
+class LowStockOut(BaseModel):
+    medication_id: uuid.UUID
+    name: str
+    dosage: str
+    stock_quantity: int
+    low_stock_threshold: int
+
+
+class DashboardSummary(BaseModel):
+    user: DashboardUser
+    date: date
+    adherence: AdherenceOut
+    next_dose: TodayDoseOut | None
+    today: list[TodayDoseOut]
+    low_stock: list[LowStockOut]
+    upcoming_appointments: list[AppointmentOut]
+    unread_notifications: int
+
+===== backend\app\routers\medications.py =====
+
+import uuid
+from datetime import date
+
+from fastapi import APIRouter, Depends, Response, status
+from sqlalchemy import func
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.clock import ClientClock, get_client_clock
+from app.database import get_db
+from app.deps import get_current_user
+from app.errors import AppError
+from app.health_logic import (
+    adherence,
+    sync_low_stock_notification,
+    to_today_dose,
+    todays_doses,
+)
+from app.models import DoseLog, Medication, MedicationSchedule, User
+from app.schemas_health import (
+    DoseStatusUpdate,
+    MedicationCreate,
+    MedicationList,
+    MedicationOut,
+    MedicationUpdate,
+    TodayDoseOut,
+    TodayOut,
+)
+
+router = APIRouter(prefix="/api/medications", tags=["medications"])
+
+
+def _owned_medication(db: Session, user: User, med_id: uuid.UUID) -> Medication:
+    # Filtering on user_id means another user's id is indistinguishable from a
+    # missing one (404, never 403), so existence is not leaked.
+    med = db.scalar(
+        select(Medication)
+        .options(selectinload(Medication.schedules))
+        .where(
+            Medication.id == med_id,
+            Medication.user_id == user.id,
+            Medication.is_active.is_(True),
+        )
+    )
+    if med is None:
+        raise AppError(404, "not_found", "Medication not found.")
+    return med
+
+
+@router.get("", response_model=MedicationList)
+def list_medications(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> MedicationList:
+    meds = db.scalars(
+        select(Medication)
+        .options(selectinload(Medication.schedules))
+        .where(Medication.user_id == user.id, Medication.is_active.is_(True))
+        .order_by(Medication.name)
+    ).all()
+    return MedicationList(items=meds, count=len(meds))  # type: ignore[arg-type]
+
+
+@router.post("", response_model=MedicationOut, status_code=status.HTTP_201_CREATED)
+def create_medication(
+    body: MedicationCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    clock: ClientClock = Depends(get_client_clock),
+) -> Medication:
+    med = Medication(
+        user_id=user.id,
+        name=body.name,
+        dosage=body.dosage,
+        form=body.form,
+        instructions=body.instructions,
+        start_date=body.start_date or clock.today,
+        end_date=body.end_date,
+        stock_quantity=body.stock_quantity,
+        low_stock_threshold=body.low_stock_threshold,
+        schedules=[MedicationSchedule(time_of_day=t) for t in body.times],
+    )
+    db.add(med)
+    sync_low_stock_notification(db, med)
+    db.commit()
+    db.refresh(med)
+    return med
+
+
+# NOTE: static paths are declared before "/{med_id}".
+@router.get("/today", response_model=TodayOut)
+def medications_today(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    clock: ClientClock = Depends(get_client_clock),
+) -> TodayOut:
+    doses = todays_doses(db, user.id, clock)
+    return TodayOut(date=clock.today, items=doses, adherence=adherence(doses))
+
+
+@router.put("/doses/{schedule_id}", response_model=TodayDoseOut)
+def set_dose_status(
+    schedule_id: uuid.UUID,
+    body: DoseStatusUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    clock: ClientClock = Depends(get_client_clock),
+) -> TodayDoseOut:
+    """Marks today's dose taken / skipped, or back to pending (undo).
+    Taking a dose uses one unit of stock; undoing it gives the unit back."""
+    schedule = db.scalar(
+        select(MedicationSchedule)
+        .join(Medication, Medication.id == MedicationSchedule.medication_id)
+        .where(
+            MedicationSchedule.id == schedule_id,
+            Medication.user_id == user.id,
+            Medication.is_active.is_(True),
+        )
+    )
+    if schedule is None:
+        raise AppError(404, "not_found", "Scheduled dose not found.")
+    med = schedule.medication
+
+    log = db.scalar(
+        select(DoseLog).where(
+            DoseLog.schedule_id == schedule.id, DoseLog.scheduled_date == clock.today
+        )
+    )
+    previous = log.status if log else None
+    new = body.status
+
+    if new == "pending":
+        if log is not None:
+            db.delete(log)
+            log = None
+    elif log is None:
+        log = DoseLog(
+            user_id=user.id,
+            schedule_id=schedule.id,
+            scheduled_date=clock.today,
+            status=new,
+        )
+        db.add(log)
+    else:
+        log.status = new
+
+    if new == "taken" and previous != "taken":
+        med.stock_quantity = max(0, med.stock_quantity - 1)
+    elif previous == "taken" and new != "taken":
+        med.stock_quantity += 1
+    sync_low_stock_notification(db, med)
+
+    db.commit()
+    if log is not None:
+        db.refresh(log)
+    return to_today_dose(med, schedule, log, clock)
+
+
+@router.get("/{med_id}", response_model=MedicationOut)
+def get_medication(
+    med_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Medication:
+    return _owned_medication(db, user, med_id)
+
+
+@router.patch("/{med_id}", response_model=MedicationOut)
+def update_medication(
+    med_id: uuid.UUID,
+    body: MedicationUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Medication:
+    """Partial update (edit form, or just a stock refill)."""
+    med = _owned_medication(db, user, med_id)
+    changes = body.model_dump(exclude_unset=True)
+    new_times = changes.pop("times", None)
+
+    end_date = changes.get("end_date", med.end_date)
+    if end_date is not None and end_date < med.start_date:
+        raise AppError(
+            422,
+            "validation_error",
+            "End date cannot be before the start date.",
+            fields={"end_date": "End date cannot be before the start date."},
+        )
+
+    for field, value in changes.items():
+        setattr(med, field, value)
+
+    if new_times is not None:
+        # Keep schedules whose time is unchanged (they own today's dose logs);
+        # only removed times lose their history and only new times are added.
+        wanted = set(new_times)
+        for schedule in list(med.schedules):
+            if schedule.time_of_day not in wanted:
+                med.schedules.remove(schedule)
+        have = {s.time_of_day for s in med.schedules}
+        for t in sorted(wanted - have):
+            med.schedules.append(MedicationSchedule(time_of_day=t))
+
+    med.updated_at = func.now()
+    sync_low_stock_notification(db, med)
+    db.commit()
+    db.refresh(med)
+    return med
+
+
+@router.delete("/{med_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_medication(
+    med_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    med = _owned_medication(db, user, med_id)
+    db.delete(med)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+===== backend\app\routers\dashboard.py =====
+
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.clock import ClientClock, get_client_clock
+from app.database import get_db
+from app.deps import get_current_user
+from app.health_logic import adherence, todays_doses
+from app.models import Appointment, Medication, Notification, User
+from app.schemas_health import (
+    AppointmentOut,
+    DashboardSummary,
+    DashboardUser,
+    LowStockOut,
+)
+
+router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+
+
+@router.get("/summary", response_model=DashboardSummary)
+def dashboard_summary(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    clock: ClientClock = Depends(get_client_clock),
+) -> DashboardSummary:
+    """Everything the home screen needs in ONE request."""
+    doses = todays_doses(db, user.id, clock)
+    next_dose = next((d for d in doses if d.status == "pending"), None)
+
+    low_stock = db.scalars(
+        select(Medication)
+        .where(
+            Medication.user_id == user.id,
+            Medication.is_active.is_(True),
+            Medication.stock_quantity <= Medication.low_stock_threshold,
+        )
+        .order_by(Medication.stock_quantity, Medication.name)
+    ).all()
+
+    appointments = db.scalars(
+        select(Appointment)
+        .where(
+            Appointment.user_id == user.id,
+            Appointment.starts_at >= datetime.now(timezone.utc),
+        )
+        .order_by(Appointment.starts_at)
+        .limit(3)
+    ).all()
+
+    unread = (
+        db.scalar(
+            select(func.count())
+            .select_from(Notification)
+            .where(Notification.user_id == user.id, Notification.is_read.is_(False))
+        )
+        or 0
+    )
+
+    return DashboardSummary(
+        user=DashboardUser(id=user.id, full_name=user.full_name),
+        date=clock.today,
+        adherence=adherence(doses),
+        next_dose=next_dose,
+        today=doses,
+        low_stock=[
+            LowStockOut(
+                medication_id=m.id,
+                name=m.name,
+                dosage=m.dosage,
+                stock_quantity=m.stock_quantity,
+                low_stock_threshold=m.low_stock_threshold,
+            )
+            for m in low_stock
+        ],
+        upcoming_appointments=[AppointmentOut.model_validate(a) for a in appointments],
+        unread_notifications=unread,
+    )
+
+===== backend\app\clock.py =====
+
+"""The server does not know the user's time zone, so the app sends its UTC
+offset (minutes) with date-dependent requests. Only the caller's own view of
+"today" depends on it, so trusting it is safe."""
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+
+from fastapi import Query
+
+
+@dataclass(frozen=True)
+class ClientClock:
+    now: datetime  # naive local wall-clock time of the caller
+
+    @property
+    def today(self) -> date:
+        return self.now.date()
+
+
+def get_client_clock(
+    utc_offset: int = Query(0, ge=-840, le=840, description="Minutes east of UTC"),
+) -> ClientClock:
+    utc_now = datetime.now(timezone.utc).replace(tzinfo=None)
+    return ClientClock(now=utc_now + timedelta(minutes=utc_offset))
+
+===== backend\migrations\versions\0002_medications_appointments_notifications.py =====
+
+"""medications, schedules, dose logs, appointments, notifications
+
+Idempotent (see 0001).
+
+Revision ID: 0002
+Revises: 0001
+"""
+import sqlalchemy as sa
+from alembic import op
+
+revision = "0002"
+down_revision = "0001"
+branch_labels = None
+depends_on = None
+
+
+def _has_table(name: str) -> bool:
+    return sa.inspect(op.get_bind()).has_table(name)
+
+
+def _user_fk() -> sa.ForeignKey:
+    return sa.ForeignKey("users.id", ondelete="CASCADE")
+
+
+def upgrade() -> None:
+    if not _has_table("medications"):
+        op.create_table(
+            "medications",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("user_id", sa.Uuid(), _user_fk(), nullable=False),
+            sa.Column("name", sa.String(100), nullable=False),
+            sa.Column("dosage", sa.String(50), nullable=False),
+            sa.Column("form", sa.String(20), nullable=False),
+            sa.Column("instructions", sa.String(300), nullable=True),
+            sa.Column("start_date", sa.Date(), nullable=False),
+            sa.Column("end_date", sa.Date(), nullable=True),
+            sa.Column("stock_quantity", sa.Integer(), nullable=False),
+            sa.Column("low_stock_threshold", sa.Integer(), nullable=False),
+            sa.Column("low_stock_notified", sa.Boolean(), nullable=False),
+            sa.Column("is_active", sa.Boolean(), nullable=False),
+            sa.Column(
+                "created_at",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
+        )
+        op.create_index("ix_medications_user_id", "medications", ["user_id"])
+
+    if not _has_table("medication_schedules"):
+        op.create_table(
+            "medication_schedules",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column(
+                "medication_id",
+                sa.Uuid(),
+                sa.ForeignKey("medications.id", ondelete="CASCADE"),
+                nullable=False,
+            ),
+            sa.Column("time_of_day", sa.Time(), nullable=False),
+            sa.UniqueConstraint("medication_id", "time_of_day"),
+        )
+        op.create_index(
+            "ix_medication_schedules_medication_id",
+            "medication_schedules",
+            ["medication_id"],
+        )
+
+    if not _has_table("dose_logs"):
+        op.create_table(
+            "dose_logs",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("user_id", sa.Uuid(), _user_fk(), nullable=False),
+            sa.Column(
+                "schedule_id",
+                sa.Uuid(),
+                sa.ForeignKey("medication_schedules.id", ondelete="CASCADE"),
+                nullable=False,
+            ),
+            sa.Column("scheduled_date", sa.Date(), nullable=False),
+            sa.Column("status", sa.String(10), nullable=False),
+            sa.Column(
+                "recorded_at",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
+            sa.UniqueConstraint("schedule_id", "scheduled_date"),
+        )
+        op.create_index("ix_dose_logs_user_id", "dose_logs", ["user_id"])
+        op.create_index("ix_dose_logs_schedule_id", "dose_logs", ["schedule_id"])
+
+    if not _has_table("appointments"):
+        op.create_table(
+            "appointments",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("user_id", sa.Uuid(), _user_fk(), nullable=False),
+            sa.Column("title", sa.String(120), nullable=False),
+            sa.Column("doctor_name", sa.String(100), nullable=True),
+            sa.Column("location", sa.String(200), nullable=True),
+            sa.Column("notes", sa.String(500), nullable=True),
+            sa.Column("starts_at", sa.DateTime(timezone=True), nullable=False),
+            sa.Column(
+                "created_at",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
+        )
+        op.create_index("ix_appointments_user_id", "appointments", ["user_id"])
+        op.create_index("ix_appointments_starts_at", "appointments", ["starts_at"])
+
+    if not _has_table("notifications"):
+        op.create_table(
+            "notifications",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("user_id", sa.Uuid(), _user_fk(), nullable=False),
+            sa.Column("kind", sa.String(20), nullable=False),
+            sa.Column("title", sa.String(120), nullable=False),
+            sa.Column("body", sa.String(300), nullable=False),
+            sa.Column("is_read", sa.Boolean(), nullable=False),
+            sa.Column(
+                "created_at",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
+        )
+        op.create_index("ix_notifications_user_id", "notifications", ["user_id"])
+
+
+def downgrade() -> None:
+    for table in (
+        "notifications",
+        "appointments",
+        "dose_logs",
+        "medication_schedules",
+        "medications",
+    ):
+        op.drop_table(table)
+
+===== backend\migrations\versions\0003_medication_updated_at_and_checks.py =====
+
+"""medications: updated_at column and data-integrity CHECK constraints
+
+Idempotent: skips whatever is already there.
+
+Revision ID: 0003
+Revises: 0002
+"""
+import sqlalchemy as sa
+from alembic import op
+
+revision = "0003"
+down_revision = "0002"
+branch_labels = None
+depends_on = None
+
+CHECKS = {
+    "ck_medications_stock_non_negative": "stock_quantity >= 0",
+    "ck_medications_threshold_non_negative": "low_stock_threshold >= 0",
+    "ck_medications_end_after_start": "end_date IS NULL OR end_date >= start_date",
+}
+
+
+def upgrade() -> None:
+    inspector = sa.inspect(op.get_bind())
+
+    columns = {c["name"] for c in inspector.get_columns("medications")}
+    if "updated_at" not in columns:
+        op.add_column(
+            "medications",
+            sa.Column(
+                "updated_at",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
+        )
+
+    existing = {c["name"] for c in inspector.get_check_constraints("medications")}
+    for name, expression in CHECKS.items():
+        if name not in existing:
+            op.create_check_constraint(name, "medications", expression)
+
+
+def downgrade() -> None:
+    for name in CHECKS:
+        op.drop_constraint(name, "medications", type_="check")
+    op.drop_column("medications", "updated_at")

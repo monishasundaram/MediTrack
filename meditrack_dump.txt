@@ -1,0 +1,4826 @@
+﻿
+===== pubspec.yaml =====
+name: meditrack
+description: "A new Flutter project."
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  google_fonts: ^9.0.0
+  flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  dio: ^5.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # To add assets to your application, add an assets section, like this:
+  # assets:
+  #   - images/a_dot_burr.jpeg
+  #   - images/a_dot_ham.jpeg
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  # fonts:
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf
+  #       - asset: fonts/Schyler-Italic.ttf
+  #         style: italic
+  #   - family: Trajan Pro
+  #     fonts:
+  #       - asset: fonts/TrajanPro.ttf
+  #       - asset: fonts/TrajanPro_Bold.ttf
+  #         weight: 700
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/to/font-from-package
+
+
+===== backend\requirements-dev.txt =====
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0
+
+
+===== D:\Tasks\meditrack\lib\app.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'core/constants/app_strings.dart';
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+
+class MediTrackApp extends ConsumerWidget {
+  const MediTrackApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      title: AppStrings.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\main.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ProviderScope(child: MediTrackApp()));
+}
+
+
+===== D:\Tasks\meditrack\lib\core\constants\app_strings.dart =====
+abstract final class AppStrings {
+  static const appName = 'MediTrack';
+
+  // Welcome
+  static const welcomeHeading = 'Your health, your care, your way.';
+  static const getStarted = "Let's Get Started âžœ";
+
+  // Login
+  static const loginHeading = 'Welcome Back';
+  static const loginSubtitle = 'Your health journey continues here.';
+  static const emailLabel = 'Email address';
+  static const emailHint = 'Email address';
+  static const passwordHint = 'Password';
+  static const forgotPassword = 'Forgot Password?';
+  static const login = 'Login';
+  static const noAccount = "Don't have an account?";
+  static const registerHere = 'Register here';
+  static const showPassword = 'Show password';
+  static const hidePassword = 'Hide password';
+
+  // Register
+  static const registerHeading = 'Create Your Account';
+  static const registerSubtitle = 'Start taking better care of your health.';
+  static const fullNameHint = 'Full name';
+  static const phoneHint = 'Phone number';
+  static const confirmPasswordHint = 'Confirm password';
+  static const createAccount = 'Create Account';
+  static const haveAccount = 'Already have an account?';
+  static const loginLink = 'Login';
+  static const termsPrefix = 'I agree to the ';
+  static const termsOfService = 'Terms of Service';
+  static const termsAnd = ' and ';
+  static const privacyPolicy = 'Privacy Policy';
+  static const termsSemantics = 'Accept Terms of Service and Privacy Policy';
+  static const legalComingSoon =
+      'This document will be available here once it is published.';
+  static const passwordRules =
+      'Use at least 8 characters with upper and lower case letters and a number.';
+  static const strengthWeak = 'Weak';
+  static const strengthFair = 'Fair';
+  static const strengthGood = 'Good';
+  static const strengthStrong = 'Strong';
+
+  // Forgot / reset password
+  static const forgotHeading = 'Forgot Password?';
+  static const forgotSubtitle =
+      "Don't worry. Enter your registered email address and we'll help you reset your password.";
+  static const sendResetLink = 'Send Reset Link';
+  static const backToLogin = 'Back to Login';
+  static const emailSentHeading = 'Check your email';
+  static String emailSentBody(String email) =>
+      'If an account exists for $email, we have sent a link to reset your '
+      'password. The link expires after a short time, so please use it soon.';
+  static const useDifferentEmail = 'Use a different email';
+  static const resetHeading = 'Reset Password';
+  static const resetSubtitle = 'Choose a new password for your account.';
+  static const newPasswordHint = 'New password';
+  static const resetPasswordButton = 'Reset Password';
+  static const passwordUpdatedHeading = 'Password updated';
+  static const passwordUpdatedBody =
+      'Your password has been changed. You can now log in with your new password.';
+  static const linkInvalidHeading = 'This link is not valid';
+  static const linkInvalidBody =
+      'The reset link is invalid or has already been used. Please request a new one.';
+  static const linkExpiredHeading = 'This link has expired';
+  static const linkExpiredBody =
+      'For your security, reset links expire after a short time. Please request a new one.';
+  static const requestNewLink = 'Request a new link';
+
+  // Validation
+  static const emailRequired = 'Please enter your email address.';
+  static const emailInvalid = 'Please enter a valid email address.';
+  static const passwordRequired = 'Please enter your password.';
+  static const nameRequired = 'Please enter your full name.';
+  static const nameInvalid = 'Please enter a valid name (letters only).';
+  static const phoneRequired = 'Please enter your phone number.';
+  static const phoneInvalid = 'Please enter a valid phone number (10â€“15 digits).';
+  static const passwordWeak =
+      'Password needs 8+ characters, upper and lower case letters and a number.';
+  static const confirmRequired = 'Please confirm your password.';
+  static const passwordsMismatch = 'Passwords do not match.';
+  static const termsRequired =
+      'Please accept the Terms and Privacy Policy to continue.';
+
+  // Auth errors
+  static const errInvalidCredentials =
+      'The email or password is incorrect. Please try again.';
+  static const errNetwork =
+      'Unable to connect. Please check your internet connection and try again.';
+  static const errServer =
+      'Something went wrong on our side. Please try again shortly.';
+  static const errNotConfigured = 'The server connection is not set up yet.';
+  static const errEmailTaken =
+      'An account with this email already exists. Try logging in instead.';
+  static const errInvalidInput =
+      'Some of your details were not accepted. Please check them and try again.';
+  static const errTooManyRequests =
+      'Too many attempts. Please wait a few minutes and try again.';
+  static const errInvalidToken = linkInvalidBody;
+  static const errExpiredToken = linkExpiredBody;
+  static const errUnknown = 'Something went wrong. Please try again.';
+}
+
+
+===== D:\Tasks\meditrack\lib\core\network\api_client.dart =====
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Thrown for any non-2xx response or transport failure.
+/// Deliberately carries NO request/response body so nothing sensitive
+/// (passwords, tokens) can end up in logs.
+class ApiException implements Exception {
+  const ApiException({this.statusCode, this.code, this.isNetwork = false});
+  final int? statusCode;
+
+  /// Machine code from the backend's `detail` field, e.g.
+  /// `invalid_credentials`, `email_already_registered`, `token_expired`.
+  final String? code;
+  final bool isNetwork;
+
+  @override
+  String toString() =>
+      'ApiException(status: $statusCode, code: $code, network: $isNetwork)';
+}
+
+/// Minimal JSON client for the MediTrack FastAPI backend, built on Dio.
+///
+/// Base URL is supplied at run time, never hardcoded:
+///   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+///
+/// There is intentionally NO LogInterceptor: it would print request bodies,
+/// and login/register bodies contain the password.
+class ApiClient {
+  ApiClient({Dio? dio, String? baseUrl})
+      : _baseUrl = (baseUrl ?? const String.fromEnvironment('API_BASE_URL'))
+            .replaceAll(RegExp(r'/+$'), ''),
+        _dio = dio ?? Dio() {
+    _dio.options
+      ..baseUrl = _baseUrl
+      ..connectTimeout = const Duration(seconds: 10)
+      ..sendTimeout = const Duration(seconds: 15)
+      ..receiveTimeout = const Duration(seconds: 20)
+      ..contentType = Headers.jsonContentType
+      ..headers['Accept'] = 'application/json';
+  }
+
+  final Dio _dio;
+  final String _baseUrl;
+
+  bool get isConfigured => _baseUrl.isNotEmpty;
+
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body,
+  ) =>
+      _send(() => _dio.post<Object?>(path, data: body));
+
+  /// GET with an optional `Authorization: Bearer <token>` header.
+  Future<Map<String, dynamic>> getJson(String path, {String? bearerToken}) =>
+      _send(
+        () => _dio.get<Object?>(
+          path,
+          options: Options(
+            headers: {
+              if (bearerToken != null) 'Authorization': 'Bearer $bearerToken',
+            },
+          ),
+        ),
+      );
+
+  Future<Map<String, dynamic>> _send(
+    Future<Response<Object?>> Function() request,
+  ) async {
+    try {
+      final res = await request();
+      return _asMap(res.data);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  static ApiException _toApiException(DioException e) {
+    assert(() {
+      // ignore: avoid_print
+      print('API error: ${e.type} | ${e.error} | ${e.requestOptions.uri}');
+      return true;
+    }());
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+        return const ApiException(isNetwork: true);
+      case DioExceptionType.badResponse:
+        return ApiException(
+          statusCode: e.response?.statusCode,
+          code: _errorCode(_asMap(e.response?.data)),
+        );
+      default:
+        return ApiException(isNetwork: e.error is SocketException);
+    }
+  }
+
+  static Map<String, dynamic> _asMap(Object? data) {
+    if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is String && data.trim().isNotEmpty) {
+      try {
+        final d = jsonDecode(data);
+        if (d is Map) return Map<String, dynamic>.from(d);
+      } on FormatException {
+        // fall through
+      }
+    }
+    return <String, dynamic>{};
+  }
+
+  static String? _errorCode(Map<String, dynamic> json) {
+    final detail = json['detail'];
+    if (detail is String) return detail;
+    if (detail is Map && detail['code'] is String) {
+      return detail['code'] as String;
+    }
+    return null;
+  }
+}
+
+final apiClientProvider = Provider<ApiClient>((_) => ApiClient());
+
+
+===== D:\Tasks\meditrack\lib\core\router\app_router.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/authentication/presentation/providers/auth_provider.dart';
+import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
+import '../../features/authentication/presentation/screens/login_screen.dart';
+import '../../features/authentication/presentation/screens/register_screen.dart';
+import '../../features/authentication/presentation/screens/reset_password_screen.dart';
+import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
+import '../../features/welcome/presentation/screens/welcome_screen.dart';
+import '../widgets/coming_soon_screen.dart';
+import '../widgets/meditrack_logo.dart';
+
+abstract final class AppRoutes {
+  static const splash = '/';
+  static const welcome = '/welcome';
+  static const login = '/login';
+  static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const resetPassword = '/reset-password';
+  static const profileSetup = '/profile-setup';
+  static const dashboard = '/dashboard';
+
+  static const publicRoutes = {
+    welcome,
+    login,
+    register,
+    forgotPassword,
+    resetPassword,
+  };
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Bridges Riverpod auth changes into go_router redirects.
+  final refresh = ValueNotifier<AuthState>(const AuthState());
+  ref.listen<AuthState>(authControllerProvider, (_, next) {
+    refresh.value = next;
+  });
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+
+      if (auth.status == AuthStatus.unknown) {
+        return loc == AppRoutes.splash ? null : AppRoutes.splash;
+      }
+      final isPublic = AppRoutes.publicRoutes.contains(loc);
+
+      if (auth.status == AuthStatus.authenticated) {
+        if (auth.profileSetupPending) {
+          return loc == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
+        }
+        return (isPublic ||
+                loc == AppRoutes.splash ||
+                loc == AppRoutes.profileSetup)
+            ? AppRoutes.dashboard
+            : null;
+      }
+      // Unauthenticated
+      return (loc == AppRoutes.splash || !isPublic) ? AppRoutes.welcome : null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (_, _) => const Scaffold(
+          body: Center(child: MediTrackLogo(size: 96)),
+        ),
+      ),
+      GoRoute(
+          path: AppRoutes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(
+          path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (_, _) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (_, state) =>
+            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: AppRoutes.profileSetup,
+        // PLACEHOLDER until the Profile Setup screen is built.
+        builder: (_, _) => ComingSoonScreen(
+          title: 'Profile Setup',
+          actionLabel: 'Continue to Dashboard',
+          onAction: () =>
+              ref.read(authControllerProvider.notifier).completeProfileSetup(),
+        ),
+      ),
+      GoRoute(
+          path: AppRoutes.dashboard,
+          builder: (_, _) => const DashboardScreen()),
+    ],
+  );
+});
+
+
+===== D:\Tasks\meditrack\lib\core\theme\app_colors.dart =====
+import 'package:material_ui/material_ui.dart';
+
+/// MediTrack colour palette. Use ONLY these colours in the UI.
+abstract final class AppColors {
+  static const Color primary = Color(0xFF2F4156);
+  static const Color secondary = Color(0xFF567C8D);
+  static const Color background = Color(0xFFF5EFEB);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color accent = Color(0xFFC8D9E6);
+
+  /// Semantic colour needed only so validation / auth errors are
+  /// distinguishable. It is not part of the brand palette.
+  static const Color error = Color(0xFFB3423A);
+}
+
+
+===== D:\Tasks\meditrack\lib\core\theme\app_theme.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'app_colors.dart';
+
+abstract final class AppSpacing {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 16;
+  static const double lg = 24;
+  static const double xl = 32;
+  static const double xxl = 48;
+
+  static const double fieldRadius = 16;
+  static const double buttonRadius = 28;
+  static const double buttonHeight = 56;
+
+  static const EdgeInsets screenPadding = EdgeInsets.symmetric(horizontal: 24);
+}
+
+abstract final class AppTheme {
+  static ThemeData get light {
+    const scheme = ColorScheme(
+      brightness: Brightness.light,
+      primary: AppColors.primary,
+      onPrimary: AppColors.surface,
+      secondary: AppColors.secondary,
+      onSecondary: AppColors.surface,
+      primaryContainer: AppColors.accent,
+      onPrimaryContainer: AppColors.primary,
+      error: AppColors.error,
+      onError: AppColors.surface,
+      surface: AppColors.surface,
+      onSurface: AppColors.primary,
+    );
+
+    final textTheme = _textTheme();
+
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: AppColors.background,
+      textTheme: textTheme,
+      splashFactory: InkRipple.splashFactory,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.secondary.withValues(alpha: 0.8),
+        ),
+        errorStyle: textTheme.bodySmall?.copyWith(color: AppColors.error),
+        prefixIconColor: AppColors.secondary,
+        suffixIconColor: AppColors.secondary,
+        border: border(AppColors.accent),
+        enabledBorder: border(AppColors.accent),
+        focusedBorder: border(AppColors.secondary, 1.6),
+        errorBorder: border(AppColors.error),
+        focusedErrorBorder: border(AppColors.error, 1.6),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.surface,
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+          disabledForegroundColor: AppColors.surface,
+          minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.buttonRadius),
+          ),
+          textStyle: textTheme.labelLarge,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.secondary,
+          minimumSize: const Size(48, 48),
+          textStyle: textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static TextTheme _textTheme() {
+    final base = GoogleFonts.poppinsTextTheme().apply(
+      bodyColor: AppColors.primary,
+      displayColor: AppColors.primary,
+    );
+    TextStyle heading(double size) => GoogleFonts.playfairDisplay(
+      fontSize: size,
+      fontWeight: FontWeight.w500,
+      color: AppColors.primary,
+      height: 1.2,
+    );
+
+    return base.copyWith(
+      displaySmall: heading(38), // brand name
+      headlineMedium: heading(32), // screen headings
+      headlineSmall: heading(26),
+      titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w500),
+      bodyLarge: base.bodyLarge?.copyWith(height: 1.5),
+      bodyMedium: base.bodyMedium?.copyWith(height: 1.5),
+      labelLarge: base.labelLarge?.copyWith(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\utils\password_strength.dart =====
+enum PasswordStrength { empty, weak, fair, good, strong }
+
+abstract final class PasswordStrengthEvaluator {
+  static PasswordStrength evaluate(String p) {
+    if (p.isEmpty) return PasswordStrength.empty;
+    if (p.length < 8) return PasswordStrength.weak;
+    var score = 1; // length >= 8
+    if (p.length >= 12) score++;
+    if (RegExp(r'[a-z]').hasMatch(p) && RegExp(r'[A-Z]').hasMatch(p)) score++;
+    if (RegExp(r'\d').hasMatch(p)) score++;
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(p)) score++;
+    if (score <= 2) return PasswordStrength.weak;
+    if (score == 3) return PasswordStrength.fair;
+    if (score == 4) return PasswordStrength.good;
+    return PasswordStrength.strong;
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\utils\validators.dart =====
+import '../constants/app_strings.dart';
+
+abstract final class Validators {
+  static final RegExp _email =
+      RegExp(r'^[\w.+\-]+@([\w\-]+\.)+[A-Za-z]{2,}$');
+  static final RegExp _name =
+      RegExp(r"^\p{L}[\p{L}\s.'\-]{1,59}$", unicode: true);
+  static final RegExp _phone = RegExp(r'^\+?\d{10,15}$');
+
+  static String? email(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return AppStrings.emailRequired;
+    if (!_email.hasMatch(v)) return AppStrings.emailInvalid;
+    return null;
+  }
+
+  static String? requiredPassword(String? value) {
+    if (value == null || value.isEmpty) return AppStrings.passwordRequired;
+    return null;
+  }
+
+  static String? fullName(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return AppStrings.nameRequired;
+    if (!_name.hasMatch(v)) return AppStrings.nameInvalid;
+    return null;
+  }
+
+  /// Removes spaces, dashes, dots and brackets users commonly type.
+  static String normalizePhone(String value) =>
+      value.replaceAll(RegExp(r'[\s\-().]'), '');
+
+  static String? phone(String? value) {
+    final n = normalizePhone(value ?? '');
+    if (n.isEmpty) return AppStrings.phoneRequired;
+    if (!_phone.hasMatch(n)) return AppStrings.phoneInvalid;
+    return null;
+  }
+
+  /// Policy for NEW passwords (register / reset). Login only checks non-empty.
+  static String? newPassword(String? value) {
+    final p = value ?? '';
+    if (p.isEmpty) return AppStrings.passwordRequired;
+    final ok = p.length >= 8 &&
+        p.length <= 128 &&
+        RegExp(r'[a-z]').hasMatch(p) &&
+        RegExp(r'[A-Z]').hasMatch(p) &&
+        RegExp(r'\d').hasMatch(p);
+    return ok ? null : AppStrings.passwordWeak;
+  }
+
+  static String? confirmPassword(String? value, String original) {
+    if (value == null || value.isEmpty) return AppStrings.confirmRequired;
+    if (value != original) return AppStrings.passwordsMismatch;
+    return null;
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\widgets\app_button.dart =====
+import 'package:material_ui/material_ui.dart';
+
+/// Primary pill button with built-in loading state.
+/// While [isLoading] the button ignores taps (prevents double submission).
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: !isLoading && onPressed != null,
+      label: isLoading ? '$label, loading' : label,
+      excludeSemantics: true,
+      child: FilledButton(
+        onPressed: isLoading ? null : onPressed,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: isLoading
+              ? const SizedBox(
+                  key: ValueKey('loading'),
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(label, key: const ValueKey('label')),
+        ),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\widgets\app_text_field.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+
+/// Themed [TextFormField] wrapper used across the app.
+class AppTextField extends StatelessWidget {
+  const AppTextField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    this.focusNode,
+    this.validator,
+    this.keyboardType,
+    this.textInputAction,
+    this.obscureText = false,
+    this.suffix,
+    this.onFieldSubmitted,
+    this.onChanged,
+    this.autofillHints,
+    this.readOnly = false,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final FocusNode? focusNode;
+  final String? Function(String?)? validator;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final bool obscureText;
+  final Widget? suffix;
+  final ValueChanged<String>? onFieldSubmitted;
+  final ValueChanged<String>? onChanged;
+  final Iterable<String>? autofillHints;
+  final bool readOnly;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      focusNode: focusNode,
+      validator: validator,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofillHints: autofillHints,
+      onFieldSubmitted: onFieldSubmitted,
+      onChanged: onChanged,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      autocorrect: false,
+      enableSuggestions: !obscureText,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: Icon(icon),
+        suffixIcon: suffix,
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\widgets\auth_scaffold.dart =====
+import 'package:material_ui/material_ui.dart';
+
+import '../constants/app_strings.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import 'meditrack_logo.dart';
+
+/// Shared layout for all authentication screens: logo, brand name,
+/// heading, optional subtitle, content and an optional footer.
+class AuthScaffold extends StatelessWidget {
+  const AuthScaffold({
+    super.key,
+    required this.heading,
+    required this.child,
+    this.subtitle,
+    this.footer,
+    this.logoSize = 88,
+  });
+
+  final String heading;
+  final String? subtitle;
+  final Widget child;
+  final Widget? footer;
+  final double logoSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Center(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: AppSpacing.screenPadding
+                  .add(const EdgeInsets.symmetric(vertical: AppSpacing.lg)),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: MediTrackLogo(size: logoSize)),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(AppStrings.appName,
+                        textAlign: TextAlign.center,
+                        style: text.headlineSmall),
+                    const SizedBox(height: AppSpacing.xl),
+                    Semantics(
+                      header: true,
+                      child: Text(heading,
+                          textAlign: TextAlign.center,
+                          style: text.headlineMedium),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        subtitle!,
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium
+                            ?.copyWith(color: AppColors.secondary),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.xl),
+                    child,
+                    if (footer != null) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      footer!,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Prompt  Action" row used at the bottom of auth screens.
+class AuthFooterLink extends StatelessWidget {
+  const AuthFooterLink({
+    super.key,
+    required this.action,
+    required this.onPressed,
+    this.prompt,
+  });
+
+  final String? prompt;
+  final String action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (prompt != null)
+          Text(prompt!, style: Theme.of(context).textTheme.bodyMedium),
+        TextButton(onPressed: onPressed, child: Text(action)),
+      ],
+    );
+  }
+}
+
+class AuthErrorBanner extends StatelessWidget {
+  const AuthErrorBanner({super.key, required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.error.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.error_outline_rounded,
+                size: 20, color: AppColors.error),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: AppColors.error),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\widgets\coming_soon_screen.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+/// Temporary target for screens built in later steps.
+/// Optionally shows one action button.
+class ComingSoonScreen extends StatelessWidget {
+  const ComingSoonScreen({
+    super.key,
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: context.canPop() ? BackButton(onPressed: context.pop) : null,
+      ),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.headlineSmall),
+            if (actionLabel != null) ...[
+              const SizedBox(height: 24),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size(220, 52)),
+                onPressed: onAction,
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\widgets\meditrack_logo.dart =====
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_colors.dart';
+
+/// Displays the supplied MediTrack logo.
+///
+/// Put your real logo at [assetPath]. Until the file exists a simple
+/// placeholder is drawn so the app still runs.
+class MediTrackLogo extends StatelessWidget {
+  const MediTrackLogo({super.key, this.size = 120});
+
+  static const assetPath = 'assets/images/meditrack_logo.png';
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'MediTrack logo',
+      image: true,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        child: Image.asset(
+          assetPath,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => SizedBox(
+            width: size,
+            height: size,
+            child: CustomPaint(painter: _PlaceholderLogoPainter()),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceholderLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    canvas.drawRect(Offset.zero & s, Paint()..color = AppColors.secondary);
+    final stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = s.width * 0.04;
+    Offset p(double x, double y) => Offset(s.width * x, s.height * y);
+
+    final heart = Path()
+      ..moveTo(s.width * 0.5, s.height * 0.72)
+      ..cubicTo(
+        p(0.12, 0.55).dx,
+        p(0.12, 0.55).dy,
+        p(0.2, 0.22).dx,
+        p(0.2, 0.22).dy,
+        p(0.36, 0.26).dx,
+        p(0.36, 0.26).dy,
+      )
+      ..cubicTo(
+        p(0.44, 0.28).dx,
+        p(0.44, 0.28).dy,
+        p(0.5, 0.34).dx,
+        p(0.5, 0.34).dy,
+        p(0.5, 0.4).dx,
+        p(0.5, 0.4).dy,
+      )
+      ..cubicTo(
+        p(0.5, 0.34).dx,
+        p(0.5, 0.34).dy,
+        p(0.56, 0.28).dx,
+        p(0.56, 0.28).dy,
+        p(0.64, 0.26).dx,
+        p(0.64, 0.26).dy,
+      )
+      ..cubicTo(
+        p(0.8, 0.22).dx,
+        p(0.8, 0.22).dy,
+        p(0.88, 0.55).dx,
+        p(0.88, 0.55).dy,
+        s.width * 0.5,
+        s.height * 0.72,
+      );
+    canvas.drawPath(heart, stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+
+===== D:\Tasks\meditrack\lib\core\widgets\password_field.dart =====
+import 'package:material_ui/material_ui.dart';
+
+import '../constants/app_strings.dart';
+import 'app_text_field.dart';
+
+/// Password input with its own show/hide toggle.
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    this.focusNode,
+    this.validator,
+    this.textInputAction,
+    this.autofillHints,
+    this.onFieldSubmitted,
+    this.onChanged,
+    this.readOnly = false,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final FocusNode? focusNode;
+  final String? Function(String?)? validator;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onFieldSubmitted;
+  final ValueChanged<String>? onChanged;
+  final bool readOnly;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppTextField(
+      controller: widget.controller,
+      focusNode: widget.focusNode,
+      hint: widget.hint,
+      icon: Icons.lock_outline_rounded,
+      obscureText: _obscure,
+      keyboardType: TextInputType.visiblePassword,
+      textInputAction: widget.textInputAction,
+      autofillHints: widget.autofillHints,
+      validator: widget.validator,
+      readOnly: widget.readOnly,
+      onChanged: widget.onChanged,
+      onFieldSubmitted: widget.onFieldSubmitted,
+      suffix: IconButton(
+        tooltip: _obscure ? AppStrings.showPassword : AppStrings.hidePassword,
+        icon: Icon(_obscure
+            ? Icons.visibility_outlined
+            : Icons.visibility_off_outlined),
+        onPressed: () => setState(() => _obscure = !_obscure),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\core\widgets\password_strength_indicator.dart =====
+import 'package:material_ui/material_ui.dart';
+
+import '../constants/app_strings.dart';
+import '../theme/app_colors.dart';
+import '../utils/password_strength.dart';
+
+class PasswordStrengthIndicator extends StatelessWidget {
+  const PasswordStrengthIndicator({super.key, required this.password});
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final strength = PasswordStrengthEvaluator.evaluate(password);
+    final level = strength.index; // empty=0 ... strong=4
+    final label = switch (strength) {
+      PasswordStrength.empty => '',
+      PasswordStrength.weak => AppStrings.strengthWeak,
+      PasswordStrength.fair => AppStrings.strengthFair,
+      PasswordStrength.good => AppStrings.strengthGood,
+      PasswordStrength.strong => AppStrings.strengthStrong,
+    };
+    final fill = level == 4 ? AppColors.primary : AppColors.secondary;
+
+    return Semantics(
+      label: level == 0
+          ? AppStrings.passwordRules
+          : 'Password strength: $label',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: i < level ? fill : AppColors.accent,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                if (i < 3) const SizedBox(width: 6),
+              ],
+              SizedBox(
+                width: 56,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.end,
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.secondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            AppStrings.passwordRules,
+            style: text.bodySmall?.copyWith(color: AppColors.secondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\data\remote_auth_repository.dart =====
+import '../../../core/network/api_client.dart';
+import '../domain/auth_exception.dart';
+import '../domain/auth_repository.dart';
+import '../domain/auth_session.dart';
+import 'session_storage.dart';
+
+/// FastAPI-backed implementation (see backend/README.md).
+///
+///   POST /api/auth/login     {email, password}
+///        -> 200 {access_token, token_type, expires_in, user}
+///           401 invalid_credentials, 422 validation_error
+///   POST /api/auth/register  {full_name, email, phone, password}
+///        -> 201 same shape; 409 email_already_registered, 422 validation_error
+///   GET  /api/auth/me        Bearer token -> 200 user; 401 token_invalid/expired
+///
+/// Forgot/reset password endpoints are NOT implemented on the backend yet.
+/// Until they exist the app reports a server error instead of pretending an
+/// email was sent.
+///
+/// If API_BASE_URL is not provided at run time every call fails with
+/// AuthFailure.notConfigured. Nothing is faked.
+class RemoteAuthRepository implements AuthRepository {
+  RemoteAuthRepository(this._api, this._storage);
+
+  final ApiClient _api;
+  final SessionStorage _storage;
+
+  static const loginPath = '/api/auth/login';
+  static const registerPath = '/api/auth/register';
+  static const mePath = '/api/auth/me';
+  static const forgotPasswordPath = '/api/auth/forgot-password';
+  static const resetPasswordPath = '/api/auth/reset-password';
+
+  /// FastAPI answers unknown routes with these codes.
+  static bool _routeMissing(ApiException e) =>
+      e.code == 'http_404' || e.code == 'http_405';
+
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
+    final json = await _post(
+      loginPath,
+      {'email': email, 'password': password},
+      (e) {
+        if (e.code == 'invalid_credentials' ||
+            e.statusCode == 400 ||
+            e.statusCode == 401 ||
+            e.statusCode == 403) {
+          return AuthFailure.invalidCredentials;
+        }
+        if (e.statusCode == 422) return AuthFailure.invalidInput;
+        return null;
+      },
+    );
+    return _saveSession(json);
+  }
+
+  @override
+  Future<AuthSession> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    final json = await _post(
+      registerPath,
+      {
+        'full_name': fullName,
+        'email': email,
+        'phone': phone,
+        'password': password,
+      },
+      (e) {
+        if (e.code == 'email_already_registered' || e.statusCode == 409) {
+          return AuthFailure.emailAlreadyRegistered;
+        }
+        if (e.statusCode == 400 || e.statusCode == 422) {
+          return AuthFailure.invalidInput;
+        }
+        return null;
+      },
+    );
+    return _saveSession(json);
+  }
+
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    if (!_api.isConfigured) throw const AuthException(AuthFailure.notConfigured);
+    try {
+      await _api.postJson(forgotPasswordPath, {'email': email});
+    } on ApiException catch (e) {
+      if (e.isNetwork) throw const AuthException(AuthFailure.network);
+      // The endpoint itself is missing: do NOT claim an email was sent.
+      if (_routeMissing(e)) throw const AuthException(AuthFailure.server);
+      final s = e.statusCode ?? 0;
+      if (s == 429) throw const AuthException(AuthFailure.tooManyRequests);
+      if (s >= 500) throw const AuthException(AuthFailure.server);
+      // Any other 4xx (e.g. unknown email) is deliberately treated as
+      // success so the app never reveals whether an account exists.
+    }
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    await _post(
+      resetPasswordPath,
+      {'token': token, 'new_password': newPassword},
+      (e) {
+        if (_routeMissing(e)) return AuthFailure.server;
+        if (e.code == 'token_expired' || e.statusCode == 410) {
+          return AuthFailure.expiredResetToken;
+        }
+        if (e.code == 'token_invalid' ||
+            e.statusCode == 400 ||
+            e.statusCode == 404) {
+          return AuthFailure.invalidResetToken;
+        }
+        if (e.statusCode == 422) return AuthFailure.invalidInput;
+        return null;
+      },
+    );
+  }
+
+  /// Validates the saved token with the server on app start.
+  /// - 401 (expired / invalid / user deleted): clear it and show Welcome.
+  /// - offline or server trouble: keep the session so users aren't signed
+  ///   out just because they have no signal.
+  @override
+  Future<AuthSession?> restoreSession() async {
+    final stored = await _storage.read();
+    if (stored == null || !_api.isConfigured) return stored;
+    try {
+      await _api.getJson(mePath, bearerToken: stored.accessToken);
+      return stored;
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        await _storage.clear();
+        return null;
+      }
+      return stored;
+    }
+  }
+
+  @override
+  Future<void> logout() => _storage.clear();
+
+  // ---- helpers ----
+
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic> body,
+    AuthFailure? Function(ApiException) mapStatus,
+  ) async {
+    if (!_api.isConfigured) throw const AuthException(AuthFailure.notConfigured);
+    try {
+      return await _api.postJson(path, body);
+    } on ApiException catch (e) {
+      throw AuthException(mapStatus(e) ?? _generic(e));
+    }
+  }
+
+  AuthFailure _generic(ApiException e) {
+    if (e.isNetwork) return AuthFailure.network;
+    if ((e.statusCode ?? 0) == 429) return AuthFailure.tooManyRequests;
+    if ((e.statusCode ?? 0) >= 500) return AuthFailure.server;
+    return AuthFailure.unknown;
+  }
+
+  Future<AuthSession> _saveSession(Map<String, dynamic> json) async {
+    final access = json['access_token'];
+    if (access is! String || access.isEmpty) {
+      throw const AuthException(AuthFailure.server);
+    }
+    final refresh = json['refresh_token'];
+    final session = AuthSession(
+      accessToken: access,
+      refreshToken: refresh is String ? refresh : null,
+    );
+    await _storage.save(session);
+    return session;
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\data\session_storage.dart =====
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../domain/auth_session.dart';
+
+/// Persists tokens in the platform keystore (never SharedPreferences).
+class SessionStorage {
+  SessionStorage([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
+
+  final FlutterSecureStorage _storage;
+  static const _accessKey = 'access_token';
+  static const _refreshKey = 'refresh_token';
+
+  Future<void> save(AuthSession s) async {
+    await _storage.write(key: _accessKey, value: s.accessToken);
+    if (s.refreshToken != null) {
+      await _storage.write(key: _refreshKey, value: s.refreshToken);
+    }
+  }
+
+  Future<AuthSession?> read() async {
+    final access = await _storage.read(key: _accessKey);
+    if (access == null || access.isEmpty) return null;
+    return AuthSession(
+      accessToken: access,
+      refreshToken: await _storage.read(key: _refreshKey),
+    );
+  }
+
+  Future<void> clear() async {
+    await _storage.delete(key: _accessKey);
+    await _storage.delete(key: _refreshKey);
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\domain\auth_exception.dart =====
+import '../../../core/constants/app_strings.dart';
+
+enum AuthFailure {
+  invalidCredentials,
+  emailAlreadyRegistered,
+  invalidInput,
+  invalidResetToken,
+  expiredResetToken,
+  tooManyRequests,
+  network,
+  server,
+  notConfigured,
+  unknown,
+}
+
+class AuthException implements Exception {
+  const AuthException(this.failure);
+  final AuthFailure failure;
+
+  /// User-friendly message safe to show in the UI.
+  String get message => switch (failure) {
+        AuthFailure.invalidCredentials => AppStrings.errInvalidCredentials,
+        AuthFailure.emailAlreadyRegistered => AppStrings.errEmailTaken,
+        AuthFailure.invalidInput => AppStrings.errInvalidInput,
+        AuthFailure.invalidResetToken => AppStrings.errInvalidToken,
+        AuthFailure.expiredResetToken => AppStrings.errExpiredToken,
+        AuthFailure.tooManyRequests => AppStrings.errTooManyRequests,
+        AuthFailure.network => AppStrings.errNetwork,
+        AuthFailure.server => AppStrings.errServer,
+        AuthFailure.notConfigured => AppStrings.errNotConfigured,
+        AuthFailure.unknown => AppStrings.errUnknown,
+      };
+
+  @override
+  String toString() => 'AuthException($failure)';
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\domain\auth_repository.dart =====
+import 'auth_session.dart';
+
+/// Contract between the UI/state layer and any authentication backend.
+/// All methods throw [AuthException] on failure.
+abstract interface class AuthRepository {
+  Future<AuthSession> login({required String email, required String password});
+
+  /// Creates the account and returns a signed-in session.
+  Future<AuthSession> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+  });
+
+  /// Asks the backend to email a reset link. Must complete normally whether
+  /// or not the address has an account (no account enumeration).
+  Future<void> requestPasswordReset(String email);
+
+  /// Completes a reset using the token from the emailed link.
+  /// Throws invalidResetToken / expiredResetToken for bad links.
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  });
+
+  Future<AuthSession?> restoreSession();
+
+  Future<void> logout();
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\domain\auth_session.dart =====
+class AuthSession {
+  const AuthSession({required this.accessToken, this.refreshToken});
+  final String accessToken;
+  final String? refreshToken;
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\providers\auth_provider.dart =====
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/network/api_client.dart';
+import '../../data/remote_auth_repository.dart';
+import '../../data/session_storage.dart';
+import '../../domain/auth_exception.dart';
+import '../../domain/auth_repository.dart';
+
+enum AuthStatus { unknown, authenticated, unauthenticated }
+
+class AuthState {
+  const AuthState({
+    this.status = AuthStatus.unknown,
+    this.isLoading = false,
+    this.errorMessage,
+    this.profileSetupPending = false,
+  });
+
+  final AuthStatus status;
+  final bool isLoading;
+  final String? errorMessage;
+
+  /// True right after registration until Profile Setup is finished.
+  final bool profileSetupPending;
+
+  AuthState copyWith({
+    AuthStatus? status,
+    bool? isLoading,
+    String? errorMessage,
+    bool clearError = false,
+    bool? profileSetupPending,
+  }) =>
+      AuthState(
+        status: status ?? this.status,
+        isLoading: isLoading ?? this.isLoading,
+        errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+        profileSetupPending: profileSetupPending ?? this.profileSetupPending,
+      );
+}
+
+final sessionStorageProvider = Provider<SessionStorage>((_) => SessionStorage());
+
+/// Swap this implementation (or override it in tests) to change backend.
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => RemoteAuthRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(sessionStorageProvider),
+  ),
+);
+
+final authControllerProvider =
+    NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+class AuthController extends Notifier<AuthState> {
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
+
+  @override
+  AuthState build() {
+    Future.microtask(_restore);
+    return const AuthState();
+  }
+
+  Future<void> _restore() async {
+    try {
+      final session = await _repo.restoreSession();
+      state = state.copyWith(
+        status: session != null
+            ? AuthStatus.authenticated
+            : AuthStatus.unauthenticated,
+      );
+    } catch (_) {
+      state = state.copyWith(status: AuthStatus.unauthenticated);
+    }
+  }
+
+  Future<void> login({required String email, required String password}) async {
+    if (state.isLoading) return; // block repeated submissions
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      await _repo.login(email: email, password: password);
+      state = state.copyWith(
+          isLoading: false, status: AuthStatus.authenticated);
+    } on AuthException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+    } catch (_) {
+      state = state.copyWith(
+          isLoading: false,
+          errorMessage: const AuthException(AuthFailure.unknown).message);
+    }
+  }
+
+  Future<void> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    if (state.isLoading) return;
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      await _repo.register(
+        fullName: fullName,
+        email: email,
+        phone: phone,
+        password: password,
+      );
+      state = state.copyWith(
+        isLoading: false,
+        status: AuthStatus.authenticated,
+        profileSetupPending: true,
+      );
+    } on AuthException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+    } catch (_) {
+      state = state.copyWith(
+          isLoading: false,
+          errorMessage: const AuthException(AuthFailure.unknown).message);
+    }
+  }
+
+  /// Call when the Profile Setup screen is finished (or skipped).
+  void completeProfileSetup() =>
+      state = state.copyWith(profileSetupPending: false);
+
+  void clearError() {
+    if (state.errorMessage != null) state = state.copyWith(clearError: true);
+  }
+
+  Future<void> logout() async {
+    await _repo.logout();
+    state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\providers\password_reset_provider.dart =====
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/auth_exception.dart';
+import 'auth_provider.dart';
+
+class PasswordResetState {
+  const PasswordResetState({
+    this.isLoading = false,
+    this.errorMessage,
+    this.emailSent = false,
+    this.submittedEmail = '',
+    this.passwordChanged = false,
+    this.linkFailure,
+  });
+
+  final bool isLoading;
+  final String? errorMessage;
+  final bool emailSent;
+  final String submittedEmail;
+  final bool passwordChanged;
+
+  /// Set to invalidResetToken / expiredResetToken for bad reset links.
+  final AuthFailure? linkFailure;
+}
+
+final passwordResetControllerProvider =
+    NotifierProvider<PasswordResetController, PasswordResetState>(
+        PasswordResetController.new);
+
+class PasswordResetController extends Notifier<PasswordResetState> {
+  @override
+  PasswordResetState build() => const PasswordResetState();
+
+  void reset() => state = const PasswordResetState();
+
+  void clearError() {
+    if (state.errorMessage != null) state = const PasswordResetState();
+  }
+
+  Future<void> requestReset(String email) async {
+    if (state.isLoading) return;
+    state = const PasswordResetState(isLoading: true);
+    try {
+      await ref.read(authRepositoryProvider).requestPasswordReset(email);
+      state = PasswordResetState(emailSent: true, submittedEmail: email);
+    } on AuthException catch (e) {
+      state = PasswordResetState(errorMessage: e.message);
+    } catch (_) {
+      state = PasswordResetState(
+          errorMessage: const AuthException(AuthFailure.unknown).message);
+    }
+  }
+
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    if (state.isLoading) return;
+    state = const PasswordResetState(isLoading: true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .resetPassword(token: token, newPassword: newPassword);
+      state = const PasswordResetState(passwordChanged: true);
+    } on AuthException catch (e) {
+      final linkProblem = e.failure == AuthFailure.invalidResetToken ||
+          e.failure == AuthFailure.expiredResetToken;
+      state = linkProblem
+          ? PasswordResetState(linkFailure: e.failure)
+          : PasswordResetState(errorMessage: e.message);
+    } catch (_) {
+      state = PasswordResetState(
+          errorMessage: const AuthException(AuthFailure.unknown).message);
+    }
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\screens\forgot_password_screen.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/auth_scaffold.dart';
+import '../providers/password_reset_provider.dart';
+import '../widgets/auth_status_view.dart';
+import '../widgets/forgot_password_form.dart';
+
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
+  const ForgotPasswordScreen({super.key});
+
+  @override
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) ref.read(passwordResetControllerProvider.notifier).reset();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(passwordResetControllerProvider);
+    void toLogin() => context.go(AppRoutes.login);
+
+    if (state.emailSent) {
+      return AuthScaffold(
+        heading: AppStrings.emailSentHeading,
+        child: AuthStatusView(
+          icon: Icons.mark_email_read_outlined,
+          message: AppStrings.emailSentBody(state.submittedEmail),
+          primaryLabel: AppStrings.backToLogin,
+          onPrimary: toLogin,
+          secondaryLabel: AppStrings.useDifferentEmail,
+          onSecondary: () =>
+              ref.read(passwordResetControllerProvider.notifier).reset(),
+        ),
+      );
+    }
+
+    return AuthScaffold(
+      heading: AppStrings.forgotHeading,
+      subtitle: AppStrings.forgotSubtitle,
+      footer: AuthFooterLink(
+        action: AppStrings.backToLogin,
+        onPressed: toLogin,
+      ),
+      child: const ForgotPasswordForm(),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\screens\login_screen.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/auth_scaffold.dart';
+import '../providers/auth_provider.dart';
+import '../widgets/login_form.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Drop any stale error left by another auth screen.
+    Future.microtask(() {
+      if (mounted) ref.read(authControllerProvider.notifier).clearError();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScaffold(
+      heading: AppStrings.loginHeading,
+      subtitle: AppStrings.loginSubtitle,
+      footer: AuthFooterLink(
+        prompt: AppStrings.noAccount,
+        action: AppStrings.registerHere,
+        onPressed: () => context.push(AppRoutes.register),
+      ),
+      child: const LoginForm(),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\screens\register_screen.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/auth_scaffold.dart';
+import '../providers/auth_provider.dart';
+import '../widgets/register_form.dart';
+
+class RegisterScreen extends ConsumerStatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) ref.read(authControllerProvider.notifier).clearError();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScaffold(
+      logoSize: 72,
+      heading: AppStrings.registerHeading,
+      subtitle: AppStrings.registerSubtitle,
+      footer: AuthFooterLink(
+        prompt: AppStrings.haveAccount,
+        action: AppStrings.loginLink,
+        onPressed: () => context.go(AppRoutes.login),
+      ),
+      child: const RegisterForm(),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\screens\reset_password_screen.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../domain/auth_exception.dart';
+import '../../../../core/widgets/auth_scaffold.dart';
+import '../providers/password_reset_provider.dart';
+import '../widgets/auth_status_view.dart';
+import '../widgets/reset_password_form.dart';
+
+/// Opened from the emailed link: /reset-password?token=...
+class ResetPasswordScreen extends ConsumerStatefulWidget {
+  const ResetPasswordScreen({super.key, this.token});
+  final String? token;
+
+  @override
+  ConsumerState<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
+}
+
+class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) ref.read(passwordResetControllerProvider.notifier).reset();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(passwordResetControllerProvider);
+    final token = widget.token;
+    void toLogin() => context.go(AppRoutes.login);
+    void toForgot() => context.go(AppRoutes.forgotPassword);
+
+    if (state.passwordChanged) {
+      return AuthScaffold(
+        heading: AppStrings.passwordUpdatedHeading,
+        child: AuthStatusView(
+          icon: Icons.check_rounded,
+          message: AppStrings.passwordUpdatedBody,
+          primaryLabel: AppStrings.backToLogin,
+          onPrimary: toLogin,
+        ),
+      );
+    }
+
+    final missingToken = token == null || token.isEmpty;
+    final failure =
+        missingToken ? AuthFailure.invalidResetToken : state.linkFailure;
+    if (failure != null) {
+      final expired = failure == AuthFailure.expiredResetToken;
+      return AuthScaffold(
+        heading: expired
+            ? AppStrings.linkExpiredHeading
+            : AppStrings.linkInvalidHeading,
+        child: AuthStatusView(
+          icon: Icons.link_off_rounded,
+          message:
+              expired ? AppStrings.linkExpiredBody : AppStrings.linkInvalidBody,
+          primaryLabel: AppStrings.requestNewLink,
+          onPrimary: toForgot,
+          secondaryLabel: AppStrings.backToLogin,
+          onSecondary: toLogin,
+        ),
+      );
+    }
+
+    return AuthScaffold(
+      logoSize: 72,
+      heading: AppStrings.resetHeading,
+      subtitle: AppStrings.resetSubtitle,
+      footer: AuthFooterLink(
+        action: AppStrings.backToLogin,
+        onPressed: toLogin,
+      ),
+      child: ResetPasswordForm(token: token!),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\widgets\auth_status_view.dart =====
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_button.dart';
+
+/// Icon + message + up to two actions. Used for "email sent",
+/// "link expired / invalid" and "password updated" states.
+class AuthStatusView extends StatelessWidget {
+  const AuthStatusView({
+    super.key,
+    required this.icon,
+    required this.message,
+    required this.primaryLabel,
+    required this.onPrimary,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
+
+  final IconData icon;
+  final String message;
+  final String primaryLabel;
+  final VoidCallback onPrimary;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.6),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 34, color: AppColors.primary),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        AppButton(label: primaryLabel, onPressed: onPrimary),
+        if (secondaryLabel != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
+        ],
+      ],
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\widgets\forgot_password_form.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/auth_scaffold.dart';
+import '../providers/password_reset_provider.dart';
+
+class ForgotPasswordForm extends ConsumerStatefulWidget {
+  const ForgotPasswordForm({super.key});
+
+  @override
+  ConsumerState<ForgotPasswordForm> createState() =>
+      _ForgotPasswordFormState();
+}
+
+class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _emailFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _emailFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (ref.read(passwordResetControllerProvider).isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    await ref
+        .read(passwordResetControllerProvider.notifier)
+        .requestReset(_email.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(passwordResetControllerProvider);
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppTextField(
+            controller: _email,
+            focusNode: _emailFocus,
+            hint: AppStrings.emailHint,
+            icon: Icons.mail_outline_rounded,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.email],
+            validator: Validators.email,
+            readOnly: state.isLoading,
+            onChanged: (_) =>
+                ref.read(passwordResetControllerProvider.notifier).clearError(),
+            onFieldSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (state.errorMessage != null) ...[
+            AuthErrorBanner(message: state.errorMessage!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          AppButton(
+            label: AppStrings.sendResetLink,
+            isLoading: state.isLoading,
+            onPressed: _submit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\widgets\login_form.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../providers/auth_provider.dart';
+
+class LoginForm extends ConsumerStatefulWidget {
+  const LoginForm({super.key});
+
+  @override
+  ConsumerState<LoginForm> createState() => _LoginFormState();
+}
+
+class _LoginFormState extends ConsumerState<LoginForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final auth = ref.read(authControllerProvider);
+    if (auth.isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    await ref
+        .read(authControllerProvider.notifier)
+        .login(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider);
+    final text = Theme.of(context).textTheme;
+
+    return AutofillGroup(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppTextField(
+              controller: _emailController,
+              focusNode: _emailFocus,
+              hint: AppStrings.emailHint,
+              icon: Icons.mail_outline_rounded,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              validator: Validators.email,
+              readOnly: auth.isLoading,
+              onChanged: (_) =>
+                  ref.read(authControllerProvider.notifier).clearError(),
+              onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              controller: _passwordController,
+              focusNode: _passwordFocus,
+              hint: AppStrings.passwordHint,
+              icon: Icons.lock_outline_rounded,
+              obscureText: _obscure,
+              keyboardType: TextInputType.visiblePassword,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              validator: Validators.requiredPassword,
+              readOnly: auth.isLoading,
+              onChanged: (_) =>
+                  ref.read(authControllerProvider.notifier).clearError(),
+              onFieldSubmitted: (_) => _submit(),
+              suffix: IconButton(
+                tooltip: _obscure
+                    ? AppStrings.showPassword
+                    : AppStrings.hidePassword,
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: auth.isLoading
+                    ? null
+                    : () => context.push(AppRoutes.forgotPassword),
+                child: const Text(AppStrings.forgotPassword),
+              ),
+            ),
+            if (auth.errorMessage != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 20,
+                        color: AppColors.error,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          auth.errorMessage!,
+                          style: text.bodySmall?.copyWith(
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            AppButton(
+              label: AppStrings.login,
+              isLoading: auth.isLoading,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\widgets\register_form.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/auth_scaffold.dart';
+import '../../../../core/widgets/password_field.dart';
+import '../../../../core/widgets/password_strength_indicator.dart';
+import '../providers/auth_provider.dart';
+import 'terms_checkbox.dart';
+
+class RegisterForm extends ConsumerStatefulWidget {
+  const RegisterForm({super.key});
+
+  @override
+  ConsumerState<RegisterForm> createState() => _RegisterFormState();
+}
+
+class _RegisterFormState extends ConsumerState<RegisterForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _phoneFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
+
+  @override
+  void dispose() {
+    for (final c in [_name, _email, _phone, _password, _confirm]) {
+      c.dispose();
+    }
+    for (final f in [
+      _nameFocus,
+      _emailFocus,
+      _phoneFocus,
+      _passwordFocus,
+      _confirmFocus
+    ]) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  void _clearError() => ref.read(authControllerProvider.notifier).clearError();
+
+  Future<void> _submit() async {
+    if (ref.read(authControllerProvider).isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    await ref.read(authControllerProvider.notifier).register(
+          fullName: _name.text.trim(),
+          email: _email.text.trim(),
+          phone: Validators.normalizePhone(_phone.text),
+          password: _password.text,
+        );
+  }
+
+  void _openLegal(String document) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text('$document: ${AppStrings.legalComingSoon}')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider);
+
+    // After a successful registration go to Profile Setup.
+    ref.listen<AuthState>(authControllerProvider, (prev, next) {
+      if ((prev?.isLoading ?? false) &&
+          !next.isLoading &&
+          next.profileSetupPending) {
+        context.go(AppRoutes.profileSetup);
+      }
+    });
+
+    return AutofillGroup(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppTextField(
+              controller: _name,
+              focusNode: _nameFocus,
+              hint: AppStrings.fullNameHint,
+              icon: Icons.person_outline_rounded,
+              keyboardType: TextInputType.name,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.name],
+              validator: Validators.fullName,
+              readOnly: auth.isLoading,
+              onChanged: (_) => _clearError(),
+              onFieldSubmitted: (_) => _emailFocus.requestFocus(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              controller: _email,
+              focusNode: _emailFocus,
+              hint: AppStrings.emailHint,
+              icon: Icons.mail_outline_rounded,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              validator: Validators.email,
+              readOnly: auth.isLoading,
+              onChanged: (_) => _clearError(),
+              onFieldSubmitted: (_) => _phoneFocus.requestFocus(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              controller: _phone,
+              focusNode: _phoneFocus,
+              hint: AppStrings.phoneHint,
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.telephoneNumber],
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s\-().]')),
+              ],
+              validator: Validators.phone,
+              readOnly: auth.isLoading,
+              onChanged: (_) => _clearError(),
+              onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            PasswordField(
+              controller: _password,
+              focusNode: _passwordFocus,
+              hint: AppStrings.passwordHint,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: Validators.newPassword,
+              readOnly: auth.isLoading,
+              onChanged: (_) => _clearError(),
+              onFieldSubmitted: (_) => _confirmFocus.requestFocus(),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ListenableBuilder(
+              listenable: _password,
+              builder: (_, _) =>
+                  PasswordStrengthIndicator(password: _password.text),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            PasswordField(
+              controller: _confirm,
+              focusNode: _confirmFocus,
+              hint: AppStrings.confirmPasswordHint,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: (v) => Validators.confirmPassword(v, _password.text),
+              readOnly: auth.isLoading,
+              onChanged: (_) => _clearError(),
+              onFieldSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TermsCheckbox(
+              enabled: !auth.isLoading,
+              onOpenLegal: _openLegal,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (auth.errorMessage != null) ...[
+              AuthErrorBanner(message: auth.errorMessage!),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            AppButton(
+              label: AppStrings.createAccount,
+              isLoading: auth.isLoading,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\widgets\reset_password_form.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/auth_scaffold.dart';
+import '../../../../core/widgets/password_field.dart';
+import '../../../../core/widgets/password_strength_indicator.dart';
+import '../providers/password_reset_provider.dart';
+
+class ResetPasswordForm extends ConsumerStatefulWidget {
+  const ResetPasswordForm({super.key, required this.token});
+  final String token;
+
+  @override
+  ConsumerState<ResetPasswordForm> createState() => _ResetPasswordFormState();
+}
+
+class _ResetPasswordFormState extends ConsumerState<ResetPasswordForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    _passwordFocus.dispose();
+    _confirmFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (ref.read(passwordResetControllerProvider).isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    await ref.read(passwordResetControllerProvider.notifier).resetPassword(
+          token: widget.token,
+          newPassword: _password.text,
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(passwordResetControllerProvider);
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PasswordField(
+            controller: _password,
+            focusNode: _passwordFocus,
+            hint: AppStrings.newPasswordHint,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.newPassword],
+            validator: Validators.newPassword,
+            readOnly: state.isLoading,
+            onFieldSubmitted: (_) => _confirmFocus.requestFocus(),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ListenableBuilder(
+            listenable: _password,
+            builder: (_, _) =>
+                PasswordStrengthIndicator(password: _password.text),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PasswordField(
+            controller: _confirm,
+            focusNode: _confirmFocus,
+            hint: AppStrings.confirmPasswordHint,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.newPassword],
+            validator: (v) => Validators.confirmPassword(v, _password.text),
+            readOnly: state.isLoading,
+            onFieldSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (state.errorMessage != null) ...[
+            AuthErrorBanner(message: state.errorMessage!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          AppButton(
+            label: AppStrings.resetPasswordButton,
+            isLoading: state.isLoading,
+            onPressed: _submit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\authentication\presentation\widgets\terms_checkbox.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_colors.dart';
+
+/// Checkbox that participates in [Form] validation and shows its own error.
+class TermsCheckbox extends StatefulWidget {
+  const TermsCheckbox({
+    super.key,
+    required this.onOpenLegal,
+    this.enabled = true,
+  });
+
+  final void Function(String document) onOpenLegal;
+  final bool enabled;
+
+  @override
+  State<TermsCheckbox> createState() => _TermsCheckboxState();
+}
+
+class _TermsCheckboxState extends State<TermsCheckbox> {
+  late final TapGestureRecognizer _terms = TapGestureRecognizer()
+    ..onTap = () => widget.onOpenLegal(AppStrings.termsOfService);
+  late final TapGestureRecognizer _privacy = TapGestureRecognizer()
+    ..onTap = () => widget.onOpenLegal(AppStrings.privacyPolicy);
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final link = text.bodySmall?.copyWith(
+      color: AppColors.secondary,
+      fontWeight: FontWeight.w600,
+      decoration: TextDecoration.underline,
+    );
+
+    return FormField<bool>(
+      initialValue: false,
+      enabled: widget.enabled,
+      validator: (v) => v == true ? null : AppStrings.termsRequired,
+      builder: (field) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  label: AppStrings.termsSemantics,
+                  child: Checkbox(
+                    value: field.value ?? false,
+                    activeColor: AppColors.primary,
+                    side: const BorderSide(
+                        color: AppColors.secondary, width: 1.5),
+                    onChanged: widget.enabled
+                        ? (v) => field.didChange(v ?? false)
+                        : null,
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 13),
+                    child: Text.rich(
+                      TextSpan(
+                        style: text.bodySmall,
+                        children: [
+                          const TextSpan(text: AppStrings.termsPrefix),
+                          TextSpan(
+                              text: AppStrings.termsOfService,
+                              style: link,
+                              recognizer: _terms),
+                          const TextSpan(text: AppStrings.termsAnd),
+                          TextSpan(
+                              text: AppStrings.privacyPolicy,
+                              style: link,
+                              recognizer: _privacy),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (field.hasError)
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 2),
+                child: Text(
+                  field.errorText!,
+                  style: text.bodySmall?.copyWith(color: AppColors.error),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\dashboard\presentation\screens\dashboard_screen.dart =====
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../authentication/presentation/providers/auth_provider.dart';
+
+/// PLACEHOLDER. Delete this file and point the '/dashboard' route to your
+/// real Dashboard screen when it exists.
+class DashboardScreen extends ConsumerWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Dashboard'),
+        backgroundColor: Colors.transparent,
+        actions: [
+          TextButton(
+            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+      body: const Center(child: Text('Dashboard placeholder')),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\welcome\domain\daily_quote.dart =====
+class DailyQuote {
+  const DailyQuote({required this.dayLabel, required this.text});
+
+  final String dayLabel; // e.g. "Monday inspiration"
+  final String text;
+}
+
+abstract final class DailyQuotes {
+  static const List<DailyQuote> _week = [
+    DailyQuote(
+      dayLabel: 'Monday inspiration',
+      text: 'A healthier week begins with one small step.',
+    ),
+    DailyQuote(
+      dayLabel: 'Tuesday inspiration',
+      text: 'Consistency turns small actions into lasting care.',
+    ),
+    DailyQuote(
+      dayLabel: 'Wednesday inspiration',
+      text: 'Your health deserves your attention every day.',
+    ),
+    DailyQuote(
+      dayLabel: 'Thursday inspiration',
+      text: 'Taking care of yourself is an investment in tomorrow.',
+    ),
+    DailyQuote(
+      dayLabel: 'Friday inspiration',
+      text: 'Every healthy choice is a step forward.',
+    ),
+    DailyQuote(
+      dayLabel: 'Saturday inspiration',
+      text: 'Give your body the care and kindness it deserves.',
+    ),
+    DailyQuote(
+      dayLabel: 'Sunday inspiration',
+      text: 'Rest, recharge and make your wellbeing a priority.',
+    ),
+  ];
+
+  /// DateTime.weekday: Monday = 1 ... Sunday = 7, so index = weekday - 1.
+  /// Deterministic: the same date always yields the same quote.
+  static DailyQuote forDate(DateTime date) => _week[date.weekday - 1];
+}
+
+
+===== D:\Tasks\meditrack\lib\features\welcome\presentation\screens\welcome_screen.dart =====
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/meditrack_logo.dart';
+import '../../domain/daily_quote.dart';
+import '../widgets/quote_card.dart';
+
+class WelcomeScreen extends StatefulWidget {
+  const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  late DailyQuote _quote;
+  Timer? _midnightTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _quote = DailyQuotes.forDate(now);
+    _scheduleMidnightRefresh(now);
+  }
+
+  /// Quote stays fixed during the day and swaps when the date changes,
+  /// even if the screen is left open past midnight.
+  void _scheduleMidnightRefresh(DateTime now) {
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(
+      nextMidnight.difference(now) + const Duration(seconds: 1),
+      () {
+        if (!mounted) return;
+        final current = DateTime.now();
+        setState(() => _quote = DailyQuotes.forDate(current));
+        _scheduleMidnightRefresh(current);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _midnightTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final logoSize = math.min(constraints.maxWidth * 0.42, 170.0);
+            return SingleChildScrollView(
+              padding: AppSpacing.screenPadding,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Column(
+                        children: [
+                          const Spacer(flex: 2),
+                          MediTrackLogo(size: logoSize),
+                          const SizedBox(height: AppSpacing.lg),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              AppStrings.appName,
+                              style: text.displaySmall,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            AppStrings.welcomeHeading,
+                            textAlign: TextAlign.center,
+                            style: text.bodyLarge?.copyWith(
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          QuoteCard(quote: _quote),
+                          const Spacer(flex: 3),
+                          AppButton(
+                            label: AppStrings.getStarted,
+                            onPressed: () => context.go(AppRoutes.login),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\lib\features\welcome\presentation\widgets\quote_card.dart =====
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../domain/daily_quote.dart';
+
+class QuoteCard extends StatelessWidget {
+  const QuoteCard({super.key, required this.quote});
+  final DailyQuote quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: '${quote.dayLabel}. ${quote.text}',
+      excludeSemantics: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        decoration: BoxDecoration(
+          color: AppColors.accent.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              quote.dayLabel.toUpperCase(),
+              style: text.labelSmall?.copyWith(
+                color: AppColors.secondary,
+                letterSpacing: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '“${quote.text}”',
+              textAlign: TextAlign.center,
+              style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+===== D:\Tasks\meditrack\test\api_client_test.dart =====
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meditrack/core/network/api_client.dart';
+
+class _FakeAdapter implements HttpClientAdapter {
+  _FakeAdapter(this._handler);
+  final ResponseBody Function(RequestOptions options) _handler;
+  RequestOptions? last;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    last = options;
+    return _handler(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _json(int status, Map<String, dynamic> body) =>
+    ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+
+ApiClient _client(_FakeAdapter adapter) => ApiClient(
+      dio: Dio()..httpClientAdapter = adapter,
+      baseUrl: 'http://test.local/',
+    );
+
+void main() {
+  test('postJson sends the body to the path and returns the JSON map', () async {
+    final adapter = _FakeAdapter((_) => _json(201, {'access_token': 'abc'}));
+    final res = await _client(adapter)
+        .postJson('/api/auth/login', {'email': 'a@b.co', 'password': 'x'});
+    expect(res['access_token'], 'abc');
+    expect(adapter.last!.path, '/api/auth/login');
+    expect(adapter.last!.data, {'email': 'a@b.co', 'password': 'x'});
+  });
+
+  test('error responses expose status and the backend detail code only', () async {
+    final adapter = _FakeAdapter(
+      (_) => _json(409, {
+        'detail': 'email_already_registered',
+        'message': 'An account with this email already exists.',
+      }),
+    );
+    await expectLater(
+      _client(adapter).postJson('/api/auth/register', {}),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 409)
+            .having((e) => e.code, 'code', 'email_already_registered')
+            .having((e) => e.isNetwork, 'isNetwork', false),
+      ),
+    );
+  });
+
+  test('connection failures become isNetwork', () async {
+    final adapter = _FakeAdapter((o) => throw DioException(
+          requestOptions: o,
+          type: DioExceptionType.connectionError,
+        ));
+    await expectLater(
+      _client(adapter).postJson('/api/auth/login', {}),
+      throwsA(isA<ApiException>().having((e) => e.isNetwork, 'isNetwork', true)),
+    );
+  });
+
+  test('getJson sends the bearer token', () async {
+    final adapter = _FakeAdapter((_) => _json(200, {'email': 'a@b.co'}));
+    await _client(adapter).getJson('/api/auth/me', bearerToken: 'tok123');
+    expect(adapter.last!.headers['Authorization'], 'Bearer tok123');
+  });
+
+  test('401 from /me surfaces as status 401 with the token code', () async {
+    final adapter = _FakeAdapter(
+      (_) => _json(401, {'detail': 'token_expired', 'message': 'expired'}),
+    );
+    await expectLater(
+      _client(adapter).getJson('/api/auth/me', bearerToken: 't'),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 401)
+            .having((e) => e.code, 'code', 'token_expired'),
+      ),
+    );
+  });
+
+  test('an empty base URL means not configured', () {
+    expect(ApiClient(baseUrl: '').isConfigured, isFalse);
+    expect(ApiClient(baseUrl: 'http://10.0.2.2:8000/').isConfigured, isTrue);
+  });
+}
+
+
+===== D:\Tasks\meditrack\test\auth_screens_test.dart =====
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meditrack/core/constants/app_strings.dart';
+import 'package:meditrack/core/router/app_router.dart';
+import 'package:meditrack/core/widgets/app_button.dart';
+import 'package:meditrack/features/authentication/domain/auth_exception.dart';
+import 'package:meditrack/features/authentication/domain/auth_repository.dart';
+import 'package:meditrack/features/authentication/domain/auth_session.dart';
+import 'package:meditrack/features/authentication/presentation/providers/auth_provider.dart';
+import 'package:meditrack/features/authentication/presentation/screens/forgot_password_screen.dart';
+import 'package:meditrack/features/authentication/presentation/screens/login_screen.dart';
+import 'package:meditrack/features/authentication/presentation/screens/register_screen.dart';
+import 'package:meditrack/features/authentication/presentation/screens/reset_password_screen.dart';
+
+class FakeAuthRepository implements AuthRepository {
+  int registerCalls = 0;
+  int resetRequests = 0;
+  String? lastResetEmail;
+  AuthException? resetPasswordError;
+
+  @override
+  Future<AuthSession> login(
+          {required String email, required String password}) async =>
+      throw const AuthException(AuthFailure.unknown);
+
+  @override
+  Future<AuthSession> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    registerCalls++;
+    return const AuthSession(accessToken: 'test');
+  }
+
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    resetRequests++;
+    lastResetEmail = email;
+  }
+
+  @override
+  Future<void> resetPassword(
+      {required String token, required String newPassword}) async {
+    if (resetPasswordError != null) throw resetPasswordError!;
+  }
+
+  @override
+  Future<AuthSession?> restoreSession() async => null;
+
+  @override
+  Future<void> logout() async {}
+}
+
+Widget harness(
+  FakeAuthRepository repo, {
+  String initial = AppRoutes.register,
+  String? resetToken,
+}) {
+  final router = GoRouter(initialLocation: initial, routes: [
+    GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+    GoRoute(
+        path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
+    GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (_, _) => const ForgotPasswordScreen()),
+    GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (_, _) => ResetPasswordScreen(token: resetToken)),
+    GoRoute(
+        path: AppRoutes.profileSetup,
+        builder: (_, _) => const Scaffold(body: Text('profile setup page'))),
+  ]);
+  return ProviderScope(
+    overrides: [authRepositoryProvider.overrideWithValue(repo)],
+    child: MaterialApp.router(routerConfig: router),
+  );
+}
+
+void useSmallPhone(WidgetTester tester) {
+  tester.view.devicePixelRatio = 2.0;
+  tester.view.physicalSize = const Size(320 * 2, 568 * 2); // 320x568 dp
+  addTearDown(tester.view.reset);
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> fillRegister(
+  WidgetTester tester, {
+  String confirm = 'GoodPass123',
+}) async {
+  final fields = find.byType(TextFormField);
+  await tester.enterText(fields.at(0), 'Monish Kumar');
+  await tester.enterText(fields.at(1), 'monish@example.com');
+  await tester.enterText(fields.at(2), '9876543210');
+  await tester.enterText(fields.at(3), 'GoodPass123');
+  await tester.enterText(fields.at(4), confirm);
+}
+
+final createButton = find.widgetWithText(AppButton, AppStrings.createAccount);
+
+void main() {
+  group('Create Account', () {
+    testWidgets('renders on a small phone without overflow', (tester) async {
+      useSmallPhone(tester);
+      await tester.pumpWidget(harness(FakeAuthRepository()));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.registerHeading), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('empty submit shows field-specific errors', (tester) async {
+      final repo = FakeAuthRepository();
+      await tester.pumpWidget(harness(repo));
+      await tapVisible(tester, createButton);
+      expect(find.text(AppStrings.nameRequired), findsOneWidget);
+      expect(find.text(AppStrings.emailRequired), findsOneWidget);
+      expect(find.text(AppStrings.phoneRequired), findsOneWidget);
+      expect(find.text(AppStrings.passwordRequired), findsOneWidget);
+      expect(find.text(AppStrings.confirmRequired), findsOneWidget);
+      expect(find.text(AppStrings.termsRequired), findsOneWidget);
+      expect(repo.registerCalls, 0);
+    });
+
+    testWidgets('mismatched passwords block submission', (tester) async {
+      final repo = FakeAuthRepository();
+      await tester.pumpWidget(harness(repo));
+      await fillRegister(tester, confirm: 'Different123');
+      await tapVisible(tester, find.byType(Checkbox));
+      await tapVisible(tester, createButton);
+      expect(find.text(AppStrings.passwordsMismatch), findsOneWidget);
+      expect(repo.registerCalls, 0);
+    });
+
+    testWidgets('terms must be accepted', (tester) async {
+      final repo = FakeAuthRepository();
+      await tester.pumpWidget(harness(repo));
+      await fillRegister(tester);
+      await tapVisible(tester, createButton);
+      expect(find.text(AppStrings.termsRequired), findsOneWidget);
+      expect(repo.registerCalls, 0);
+    });
+
+    testWidgets('valid form registers and opens Profile Setup',
+        (tester) async {
+      final repo = FakeAuthRepository();
+      await tester.pumpWidget(harness(repo));
+      await fillRegister(tester);
+      await tapVisible(tester, find.byType(Checkbox));
+      await tapVisible(tester, createButton);
+      expect(repo.registerCalls, 1);
+      expect(find.text('profile setup page'), findsOneWidget);
+    });
+
+    testWidgets('"Login" link goes to the login screen', (tester) async {
+      await tester.pumpWidget(harness(FakeAuthRepository()));
+      await tapVisible(
+          tester, find.widgetWithText(TextButton, AppStrings.loginLink));
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+  });
+
+  group('Login navigation', () {
+    testWidgets('Register here opens Create Account', (tester) async {
+      await tester.pumpWidget(
+          harness(FakeAuthRepository(), initial: AppRoutes.login));
+      await tapVisible(
+          tester, find.widgetWithText(TextButton, AppStrings.registerHere));
+      expect(find.byType(RegisterScreen), findsOneWidget);
+    });
+
+    testWidgets('Forgot Password? opens the recovery screen', (tester) async {
+      await tester.pumpWidget(
+          harness(FakeAuthRepository(), initial: AppRoutes.login));
+      await tapVisible(
+          tester, find.widgetWithText(TextButton, AppStrings.forgotPassword));
+      expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+    });
+  });
+
+  group('Forgot Password', () {
+    final sendButton =
+        find.widgetWithText(AppButton, AppStrings.sendResetLink);
+
+    testWidgets('invalid email is rejected', (tester) async {
+      final repo = FakeAuthRepository();
+      await tester.pumpWidget(
+          harness(repo, initial: AppRoutes.forgotPassword));
+      await tester.enterText(find.byType(TextFormField), 'not-an-email');
+      await tapVisible(tester, sendButton);
+      expect(find.text(AppStrings.emailInvalid), findsOneWidget);
+      expect(repo.resetRequests, 0);
+    });
+
+    testWidgets('valid email shows a neutral confirmation', (tester) async {
+      final repo = FakeAuthRepository();
+      await tester.pumpWidget(
+          harness(repo, initial: AppRoutes.forgotPassword));
+      await tester.enterText(find.byType(TextFormField), 'a@b.com');
+      await tapVisible(tester, sendButton);
+      expect(repo.resetRequests, 1);
+      expect(find.text(AppStrings.emailSentHeading), findsOneWidget);
+      expect(find.textContaining('If an account exists'), findsOneWidget);
+    });
+
+    testWidgets('Back to Login returns to login', (tester) async {
+      await tester.pumpWidget(harness(FakeAuthRepository(),
+          initial: AppRoutes.forgotPassword));
+      await tapVisible(
+          tester, find.widgetWithText(TextButton, AppStrings.backToLogin));
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+  });
+
+  group('Reset Password links', () {
+    testWidgets('missing token shows invalid-link state', (tester) async {
+      await tester.pumpWidget(harness(FakeAuthRepository(),
+          initial: AppRoutes.resetPassword));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.linkInvalidHeading), findsOneWidget);
+    });
+
+    testWidgets('expired token from the server shows expired state',
+        (tester) async {
+      final repo = FakeAuthRepository()
+        ..resetPasswordError =
+            const AuthException(AuthFailure.expiredResetToken);
+      await tester.pumpWidget(harness(repo,
+          initial: AppRoutes.resetPassword, resetToken: 'abc'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'GoodPass123');
+      await tester.enterText(fields.at(1), 'GoodPass123');
+      await tapVisible(tester,
+          find.widgetWithText(AppButton, AppStrings.resetPasswordButton));
+      expect(find.text(AppStrings.linkExpiredHeading), findsOneWidget);
+    });
+  });
+}
+
+
+===== D:\Tasks\meditrack\test\daily_quote_test.dart =====
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meditrack/features/welcome/domain/daily_quote.dart';
+
+void main() {
+  // 2026-12-14 is a Monday ... 2026-12-20 is a Sunday.
+  test('each weekday maps to its own quote (Mon=1 ... Sun=7)', () {
+    const expected = [
+      'A healthier week begins with one small step.',
+      'Consistency turns small actions into lasting care.',
+      'Your health deserves your attention every day.',
+      'Taking care of yourself is an investment in tomorrow.',
+      'Every healthy choice is a step forward.',
+      'Give your body the care and kindness it deserves.',
+      'Rest, recharge and make your wellbeing a priority.',
+    ];
+    for (var i = 0; i < 7; i++) {
+      final date = DateTime(2026, 12, 14 + i);
+      expect(date.weekday, i + 1);
+      expect(DailyQuotes.forDate(date).text, expected[i]);
+    }
+  });
+
+  test('same calendar day always gives the same quote', () {
+    final a = DailyQuotes.forDate(DateTime(2026, 12, 17, 0, 1));
+    final b = DailyQuotes.forDate(DateTime(2026, 12, 17, 23, 59));
+    expect(a.text, b.text);
+  });
+}
+
+
+===== D:\Tasks\meditrack\test\validators_test.dart =====
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meditrack/core/constants/app_strings.dart';
+import 'package:meditrack/core/utils/password_strength.dart';
+import 'package:meditrack/core/utils/validators.dart';
+
+void main() {
+  group('Validators', () {
+    test('full name', () {
+      expect(Validators.fullName(''), AppStrings.nameRequired);
+      expect(Validators.fullName('1234'), AppStrings.nameInvalid);
+      expect(Validators.fullName('Monish Kumar'), isNull);
+    });
+
+    test('phone accepts common formatting, rejects short numbers', () {
+      expect(Validators.phone(''), AppStrings.phoneRequired);
+      expect(Validators.phone('12345'), AppStrings.phoneInvalid);
+      expect(Validators.phone('98765 43210'), isNull);
+      expect(Validators.phone('+91 98765-43210'), isNull);
+    });
+
+    test('new password policy', () {
+      expect(Validators.newPassword(''), AppStrings.passwordRequired);
+      expect(Validators.newPassword('short1A'), AppStrings.passwordWeak);
+      expect(Validators.newPassword('alllowercase1'), AppStrings.passwordWeak);
+      expect(Validators.newPassword('NoDigitsHere'), AppStrings.passwordWeak);
+      expect(Validators.newPassword('GoodPass123'), isNull);
+    });
+
+    test('confirm password', () {
+      expect(Validators.confirmPassword('', 'x'), AppStrings.confirmRequired);
+      expect(Validators.confirmPassword('a', 'b'), AppStrings.passwordsMismatch);
+      expect(Validators.confirmPassword('a', 'a'), isNull);
+    });
+  });
+
+  group('PasswordStrengthEvaluator', () {
+    test('levels', () {
+      expect(PasswordStrengthEvaluator.evaluate(''), PasswordStrength.empty);
+      expect(PasswordStrengthEvaluator.evaluate('abc'), PasswordStrength.weak);
+      expect(PasswordStrengthEvaluator.evaluate('abcdefgh'),
+          PasswordStrength.weak);
+      expect(PasswordStrengthEvaluator.evaluate('Abcdefg1'),
+          PasswordStrength.fair);
+      expect(PasswordStrengthEvaluator.evaluate('Abcdefghijk1'),
+          PasswordStrength.good);
+      expect(PasswordStrengthEvaluator.evaluate('Abcdefghijk1!'),
+          PasswordStrength.strong);
+    });
+  });
+}
+
+
+===== D:\Tasks\meditrack\backend\app\config.py =====
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    postgres_user: str
+    postgres_password: SecretStr
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+    postgres_db: str = "meditrack"
+
+    jwt_secret: SecretStr
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+
+    app_env: Literal["development", "production"] = "development"
+
+    # --- password reset / email ---
+    reset_token_expire_minutes: int = 30
+    reset_request_cooldown_seconds: int = 60
+    # Link put in the email. It opens a small web page served by this API
+    # (GET /reset-password) whose button hands the token to the app.
+    reset_link_base_url: str = "http://localhost:8000/reset-password"
+    # Custom scheme the Android app listens for.
+    app_deep_link: str = "meditrack:///reset-password"
+    # "console" prints the email to the server terminal (development only).
+    email_backend: Literal["console", "smtp"] = "console"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = "MediTrack <no-reply@example.com>"
+    smtp_starttls: bool = True
+
+    # Comma separated list of extra allowed browser origins.
+    cors_origins: str = ""
+    # Flutter web dev servers run on random localhost ports, so allow any.
+    cors_origin_regex: str = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _secret_is_strong(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError(
+                "JWT_SECRET must be at least 32 characters. Generate one with: "
+                'python -c "import secrets; print(secrets.token_urlsafe(64))"'
+            )
+        return value
+
+    @model_validator(mode="after")
+    def _email_settings_are_safe(self) -> "Settings":
+        if self.email_backend == "smtp" and not self.smtp_host:
+            raise ValueError("SMTP_HOST is required when EMAIL_BACKEND=smtp")
+        if self.app_env == "production" and self.email_backend == "console":
+            raise ValueError(
+                "EMAIL_BACKEND=console prints reset links to the terminal and "
+                "must not be used when APP_ENV=production"
+            )
+        return self
+
+    @property
+    def database_url(self) -> URL:
+        # URL.create escapes special characters in the password for us.
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+        )
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]
+
+
+===== D:\Tasks\meditrack\backend\app\database.py =====
+from collections.abc import Iterator
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+from app.config import get_settings
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+# echo stays False on purpose: SQL logging would print password hashes.
+engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def get_db() -> Iterator[Session]:
+    with SessionLocal() as session:
+        yield session
+
+
+===== D:\Tasks\meditrack\backend\app\deps.py =====
+import jwt
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.errors import AppError
+from app.models import User
+from app.security import decode_access_token
+
+_bearer = HTTPBearer(auto_error=False)
+_WWW = {"WWW-Authenticate": "Bearer"}
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> User:
+    if credentials is None:
+        raise AppError(401, "not_authenticated", "Please sign in.", headers=_WWW)
+    try:
+        user_id = decode_access_token(credentials.credentials)
+    except jwt.ExpiredSignatureError:
+        raise AppError(
+            401, "token_expired", "Your session has expired. Please sign in again.",
+            headers=_WWW,
+        )
+    except (jwt.InvalidTokenError, ValueError):
+        raise AppError(
+            401, "token_invalid", "Your session is invalid. Please sign in again.",
+            headers=_WWW,
+        )
+    user = db.get(User, user_id)
+    if user is None:
+        raise AppError(
+            401, "token_invalid", "Your session is invalid. Please sign in again.",
+            headers=_WWW,
+        )
+    return user
+
+
+===== D:\Tasks\meditrack\backend\app\errors.py =====
+"""One error shape for the whole API:
+
+    {"detail": "<machine_code>", "message": "<human text>", "fields": {"email": "..."}}
+
+`detail` stays a plain string code so clients can switch on it.
+"""
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+class AppError(Exception):
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        fields: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
+    ):
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.fields = fields
+        self.headers = headers
+
+
+def _body(code: str, message: str, fields: dict[str, str] | None = None) -> dict:
+    body: dict = {"detail": code, "message": message}
+    if fields:
+        body["fields"] = fields
+    return body
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def _app_error(_: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse(
+            _body(exc.code, exc.message, exc.fields),
+            status_code=exc.status_code,
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error(_: Request, exc: RequestValidationError):
+        # FastAPI's default 422 body echoes the submitted input, which would
+        # include the plain-text password. Build our own and never include it.
+        fields: dict[str, str] = {}
+        for err in exc.errors():
+            loc = [str(p) for p in err["loc"] if p not in ("body", "query", "path")]
+            name = ".".join(loc) or "body"
+            message = str(err["msg"]).removeprefix("Value error, ")
+            fields.setdefault(name, message)
+        return JSONResponse(
+            _body("validation_error", "Please check the highlighted fields.", fields),
+            status_code=422,
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(_: Request, exc: StarletteHTTPException):
+        message = "Not found." if exc.status_code == 404 else "Request failed."
+        return JSONResponse(
+            _body(f"http_{exc.status_code}", message),
+            status_code=exc.status_code,
+            headers=getattr(exc, "headers", None),
+        )
+
+    @app.exception_handler(Exception)
+    async def _unexpected(_: Request, __: Exception):
+        # Details go to server logs via uvicorn; never leak them to the client.
+        return JSONResponse(
+            _body("server_error", "Something went wrong. Please try again."),
+            status_code=500,
+        )
+
+
+===== D:\Tasks\meditrack\backend\app\mailer.py =====
+"""Outgoing email. The console backend is for development only: it prints the
+whole message, including the reset link, to the server terminal."""
+import logging
+import smtplib
+import ssl
+from email.message import EmailMessage
+from typing import Protocol
+
+from app.config import Settings, get_settings
+
+logger = logging.getLogger("meditrack.mailer")
+
+
+class EmailSender(Protocol):
+    def send(self, to: str, subject: str, body: str) -> None: ...
+
+
+class ConsoleEmailSender:
+    def send(self, to: str, subject: str, body: str) -> None:
+        print(
+            f"\n--- DEV EMAIL (not actually sent) ---\nTo: {to}\nSubject: {subject}\n\n"
+            f"{body}\n-------------------------------------\n",
+            flush=True,
+        )
+
+
+class SmtpEmailSender:
+    def __init__(self, settings: Settings):
+        self._s = settings
+
+    def send(self, to: str, subject: str, body: str) -> None:
+        msg = EmailMessage()
+        msg["From"] = self._s.smtp_from
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg.set_content(body)
+        with smtplib.SMTP(self._s.smtp_host, self._s.smtp_port, timeout=15) as smtp:
+            if self._s.smtp_starttls:
+                smtp.starttls(context=ssl.create_default_context())
+            if self._s.smtp_username:
+                smtp.login(self._s.smtp_username, self._s.smtp_password.get_secret_value())
+            smtp.send_message(msg)
+
+
+def get_email_sender() -> EmailSender:
+    settings = get_settings()
+    if settings.email_backend == "smtp":
+        return SmtpEmailSender(settings)
+    return ConsoleEmailSender()
+
+
+===== D:\Tasks\meditrack\backend\app\main.py =====
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.database import Base, engine
+from app.errors import register_error_handlers
+from app.routers import auth, web
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Development convenience. For production, replace with Alembic migrations.
+    Base.metadata.create_all(engine)
+    yield
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title="MediTrack API", version="0.1.0", lifespan=lifespan)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_origin_regex=settings.cors_origin_regex,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+        allow_credentials=False,  # bearer tokens, no cookies
+    )
+    register_error_handlers(app)
+    app.include_router(auth.router)
+    app.include_router(web.router)
+
+    @app.get("/health", tags=["meta"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()
+
+
+===== D:\Tasks\meditrack\backend\app\models.py =====
+import uuid
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String, Uuid, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    full_name: Mapped[str] = mapped_column(String(100))
+    # Always stored lower-cased, so the unique constraint is case-insensitive.
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    phone_number: Mapped[str] = mapped_column(String(20))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class PasswordResetToken(Base):
+    """Only a SHA-256 hash of the emailed token is stored, so a database leak
+    does not let anyone reset passwords."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+===== D:\Tasks\meditrack\backend\app\password_reset.py =====
+import hashlib
+import logging
+import secrets
+import smtplib
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app import mailer
+from app.config import get_settings
+from app.database import SessionLocal
+from app.errors import AppError
+from app.models import PasswordResetToken, User
+from app.security import hash_password
+
+logger = logging.getLogger("meditrack.reset")
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def request_reset(email: str) -> None:
+    """Runs AFTER the HTTP response is sent (background task), so the response
+    time and body are identical whether or not the email has an account."""
+    settings = get_settings()
+    try:
+        with SessionLocal() as db:
+            user = db.scalar(select(User).where(User.email == email))
+            if user is None:
+                return
+            now = _now()
+            cooldown = now - timedelta(seconds=settings.reset_request_cooldown_seconds)
+            recent = db.scalar(
+                select(PasswordResetToken.id).where(
+                    PasswordResetToken.user_id == user.id,
+                    PasswordResetToken.used_at.is_(None),
+                    PasswordResetToken.created_at > cooldown,
+                )
+            )
+            if recent is not None:
+                return  # one email per cooldown window
+
+            # A newer link replaces every older unused one.
+            db.execute(
+                update(PasswordResetToken)
+                .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+                .values(used_at=now)
+            )
+            token = secrets.token_urlsafe(32)
+            db.add(
+                PasswordResetToken(
+                    user_id=user.id,
+                    token_hash=hash_token(token),
+                    created_at=now,
+                    expires_at=now + timedelta(minutes=settings.reset_token_expire_minutes),
+                )
+            )
+            db.commit()
+            full_name, to = user.full_name, user.email
+
+        link = f"{settings.reset_link_base_url}?token={token}"
+        mailer.get_email_sender().send(
+            to,
+            "Reset your MediTrack password",
+            f"Hi {full_name},\n\n"
+            "We received a request to reset your MediTrack password. "
+            f"Open this link to choose a new one (it works once and expires in "
+            f"{settings.reset_token_expire_minutes} minutes):\n\n{link}\n\n"
+            "If you didn't ask for this, you can ignore this email. "
+            "Your password won't change.\n\n- MediTrack",
+        )
+    except (smtplib.SMTPException, OSError) as exc:
+        # SMTP/network errors carry only server or socket text, never the token.
+        logger.error(
+            "Reset email could not be sent: %s: %s", type(exc).__name__, str(exc)[:200]
+        )
+    except Exception as exc:  # anything else: type only, never details or the token
+        logger.error("Password reset request failed (%s)", type(exc).__name__)
+
+
+def reset_password(db: Session, token: str, new_password: str) -> None:
+    row = db.scalar(
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == hash_token(token))
+        .with_for_update()  # two simultaneous uses: only one wins
+    )
+    if row is None or row.used_at is not None:
+        raise AppError(400, "token_invalid", "This reset link is invalid or was already used. Please request a new one.")
+    now = _now()
+    if row.expires_at <= now:
+        raise AppError(410, "token_expired", "This reset link has expired. Please request a new one.")
+
+    user = db.get(User, row.user_id)
+    if user is None:  # defensive; the FK cascade normally prevents this
+        raise AppError(400, "token_invalid", "This reset link is invalid or was already used. Please request a new one.")
+    user.password_hash = hash_password(new_password)
+    db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == row.user_id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    db.commit()
+
+
+===== D:\Tasks\meditrack\backend\app\schemas.py =====
+import re
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+_PHONE_RE = re.compile(r"^\+?\d{10,15}$")
+
+
+def _normalize_email(value: str) -> str:
+    return value.strip().lower()
+
+
+def validate_password_strength(v: str) -> str:
+    problems = []
+    if len(v) < 8:
+        problems.append("at least 8 characters")
+    if not re.search(r"[a-z]", v):
+        problems.append("a lowercase letter")
+    if not re.search(r"[A-Z]", v):
+        problems.append("an uppercase letter")
+    if not re.search(r"\d", v):
+        problems.append("a number")
+    if problems:
+        raise ValueError("Password needs " + ", ".join(problems) + ".")
+    return v
+
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    phone: str
+    password: str = Field(max_length=128)
+
+    @field_validator("full_name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return v
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        return _normalize_email(v)
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str) -> str:
+        cleaned = re.sub(r"[\s\-()]", "", v)
+        if not _PHONE_RE.fullmatch(cleaned):
+            raise ValueError(
+                "Enter a valid phone number (10-15 digits, optional leading +)."
+            )
+        return cleaned
+
+    @field_validator("password")
+    @classmethod
+    def _password(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        return _normalize_email(v)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: uuid.UUID
+    full_name: str
+    email: str
+    phone: str = Field(validation_alias="phone_number")
+    created_at: datetime
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    user: UserOut
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        return _normalize_email(v)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+    new_password: str = Field(max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _password(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
+===== D:\Tasks\meditrack\backend\app\security.py =====
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
+
+from app.config import get_settings
+
+_hasher = PasswordHasher()  # Argon2id with library defaults
+# Verified against when the email is unknown, so timing doesn't reveal accounts.
+_DUMMY_HASH = _hasher.hash("meditrack-dummy-password")
+
+
+def hash_password(password: str) -> str:
+    return _hasher.hash(password)
+
+
+def verify_password(password: str, password_hash: str | None) -> bool:
+    try:
+        return _hasher.verify(password_hash or _DUMMY_HASH, password) and bool(
+            password_hash
+        )
+    except (VerificationError, InvalidHashError):
+        return False
+
+
+def needs_rehash(password_hash: str) -> bool:
+    return _hasher.check_needs_rehash(password_hash)
+
+
+def create_access_token(user_id: uuid.UUID) -> tuple[str, int]:
+    """Returns (token, lifetime in seconds)."""
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    lifetime = timedelta(minutes=settings.access_token_expire_minutes)
+    payload = {
+        "sub": str(user_id),
+        "type": "access",
+        "iat": now,
+        "exp": now + lifetime,
+    }
+    token = jwt.encode(
+        payload,
+        settings.jwt_secret.get_secret_value(),
+        algorithm=settings.jwt_algorithm,
+    )
+    return token, int(lifetime.total_seconds())
+
+
+def decode_access_token(token: str) -> uuid.UUID:
+    """Raises jwt.ExpiredSignatureError / jwt.InvalidTokenError / ValueError."""
+    settings = get_settings()
+    payload = jwt.decode(
+        token,
+        settings.jwt_secret.get_secret_value(),
+        algorithms=[settings.jwt_algorithm],
+        options={"require": ["exp", "sub", "iat"]},
+    )
+    if payload.get("type") != "access":
+        raise jwt.InvalidTokenError("wrong token type")
+    return uuid.UUID(payload["sub"])
+
+
+===== D:\Tasks\meditrack\backend\app\send_test_email.py =====
+"""Check your email settings:  python -m app.send_test_email you@example.com
+
+Sends one test message with the configured EMAIL_BACKEND and prints the real
+error if it fails (the password-reset endpoint hides errors from the client)."""
+import sys
+
+from app import mailer
+from app.config import get_settings
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or "@" not in argv[1]:
+        print("Usage: python -m app.send_test_email you@example.com")
+        return 2
+    settings = get_settings()
+    if settings.email_backend != "smtp":
+        print("EMAIL_BACKEND is 'console', so nothing is emailed (it only prints).")
+        print("Set EMAIL_BACKEND=smtp and the SMTP_* values in .env, then try again.")
+        return 2
+    print(f"Sending via {settings.smtp_host}:{settings.smtp_port} as {settings.smtp_username or '(no login)'} ...")
+    try:
+        mailer.get_email_sender().send(
+            argv[1], "MediTrack test email", "If you can read this, MediTrack can send email."
+        )
+    except Exception as exc:
+        print(f"FAILED: {type(exc).__name__}: {str(exc)[:300]}")
+        if "535" in str(exc) or "Authentication" in type(exc).__name__:
+            print("Hint: the login was rejected. For Gmail use a 16-character App Password "
+                  "(2-Step Verification must be on), not your normal password.")
+        elif isinstance(exc, OSError):
+            print("Hint: cannot reach the SMTP server. Check SMTP_HOST / SMTP_PORT and your internet.")
+        return 1
+    print(f"Sent to {argv[1]}. Check the inbox and the spam folder.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
+
+
+===== D:\Tasks\meditrack\backend\app\__init__.py =====
+
+
+===== D:\Tasks\meditrack\backend\app\routers\auth.py =====
+from fastapi import APIRouter, BackgroundTasks, Depends, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import get_current_user
+from app.errors import AppError
+from app.models import User
+from app import password_reset
+from app.schemas import (
+    ForgotPasswordRequest,
+    LoginRequest,
+    MessageResponse,
+    RegisterRequest,
+    ResetPasswordRequest,
+    TokenResponse,
+    UserOut,
+)
+from app.security import (
+    create_access_token,
+    hash_password,
+    needs_rehash,
+    verify_password,
+)
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+def _email_taken() -> AppError:
+    return AppError(
+        409,
+        "email_already_registered",
+        "An account with this email already exists. Try logging in instead.",
+        fields={"email": "This email is already registered."},
+    )
+
+
+def get_user_by_email(db: Session, email: str) -> User | None:
+    return db.scalar(select(User).where(User.email == email))
+
+
+def _token_response(user: User) -> TokenResponse:
+    token, expires_in = create_access_token(user.id)
+    return TokenResponse(
+        access_token=token, expires_in=expires_in, user=UserOut.model_validate(user)
+    )
+
+
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def register(body: RegisterRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    if get_user_by_email(db, body.email) is not None:
+        raise _email_taken()
+
+    user = User(
+        full_name=body.full_name,
+        email=body.email,
+        phone_number=body.phone,
+        password_hash=hash_password(body.password),
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two simultaneous sign-ups with the same email: the DB constraint wins.
+        db.rollback()
+        raise _email_taken()
+    db.refresh(user)
+    return _token_response(user)
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    user = get_user_by_email(db, body.email)
+    # Same response for "no such email" and "wrong password".
+    if not verify_password(body.password, user.password_hash if user else None):
+        raise AppError(
+            401, "invalid_credentials", "Incorrect email or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    assert user is not None
+    if needs_rehash(user.password_hash):
+        user.password_hash = hash_password(body.password)
+        db.commit()
+    return _token_response(user)
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(get_current_user)) -> User:
+    """Lets the app validate a saved token on startup."""
+    return user
+
+
+@router.post("/forgot-password", response_model=MessageResponse, status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(body: ForgotPasswordRequest, background: BackgroundTasks) -> MessageResponse:
+    """Always answers the same way, whether or not the email has an account.
+    The lookup and the email happen after the response is sent."""
+    background.add_task(password_reset.request_reset, body.email)
+    return MessageResponse(
+        message="If an account exists for that email, a reset link has been sent."
+    )
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)) -> MessageResponse:
+    password_reset.reset_password(db, body.token, body.new_password)
+    return MessageResponse(message="Your password has been updated. You can log in now.")
+
+
+===== D:\Tasks\meditrack\backend\app\routers\web.py =====
+"""The page the emailed link opens. Emails can't reliably contain app-scheme
+links, so the email links to this https page and its button opens the app."""
+import html
+import re
+
+from fastapi import APIRouter, Query
+from fastapi.responses import HTMLResponse
+
+from app.config import get_settings
+
+router = APIRouter(include_in_schema=False)
+_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
+
+_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Reset your MediTrack password</title>
+<style>
+body{margin:0;background:#F5EFEB;color:#2F4156;font-family:Poppins,system-ui,sans-serif}
+main{max-width:420px;margin:12vh auto;padding:32px 24px;background:#fff;border-radius:20px;text-align:center}
+h1{font-family:'Playfair Display',Georgia,serif;font-size:26px;margin:0 0 12px}
+p{line-height:1.5;margin:0 0 20px}.note{font-size:13px;color:#567C8D}
+a.btn{display:block;padding:14px;border-radius:14px;background:#2F4156;color:#fff;text-decoration:none;font-weight:600}
+</style></head><body><main>
+<h1>Reset your password</h1>
+<p>Tap the button to continue in the MediTrack app.</p>
+<a class="btn" href="__LINK__">Open MediTrack</a>
+<p class="note" style="margin-top:20px">This link works once and expires soon. If you didn't ask for it, you can ignore it.</p>
+</main></body></html>"""
+
+_BAD = _PAGE.replace('<a class="btn" href="__LINK__">Open MediTrack</a>', "").replace(
+    "Tap the button to continue in the MediTrack app.",
+    "This link isn't valid. Please request a new reset email from the app.",
+)
+_HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+}
+
+
+@router.get("/reset-password")
+def reset_landing(token: str = Query(default="", max_length=512)) -> HTMLResponse:
+    if not _TOKEN_RE.fullmatch(token):
+        return HTMLResponse(_BAD, status_code=400, headers=_HEADERS)
+    link = html.escape(f"{get_settings().app_deep_link}?token={token}", quote=True)
+    return HTMLResponse(_PAGE.replace("__LINK__", link), headers=_HEADERS)
+
+
+===== D:\Tasks\meditrack\backend\app\routers\__init__.py =====
+
+
+===== D:\Tasks\meditrack\backend\tests\conftest.py =====
+"""Tests run against a REAL PostgreSQL database named <POSTGRES_DB>_test.
+
+Credentials come from your .env; only the database name is forced (before the
+app is imported) so the dev database is never touched.
+"""
+import os
+
+os.environ["POSTGRES_DB"] = os.environ.get("TEST_POSTGRES_DB", "meditrack_test")
+os.environ.setdefault("JWT_SECRET", "test-secret-" + "x" * 40)
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+
+from app.config import get_settings
+
+settings = get_settings()
+assert settings.postgres_db.endswith("_test"), "refusing to run tests on a non-test DB"
+
+
+def _ensure_test_database() -> None:
+    admin_url = settings.database_url.set(database="postgres")
+    admin = create_engine(admin_url, isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        exists = conn.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :n"),
+            {"n": settings.postgres_db},
+        )
+        if not exists:
+            conn.execute(text(f'CREATE DATABASE "{settings.postgres_db}"'))
+    admin.dispose()
+
+
+_ensure_test_database()
+
+from app.database import Base, SessionLocal, engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _schema():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    yield
+    engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _clean_users():
+    yield
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE TABLE password_reset_tokens, users"))
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture
+def db():
+    with SessionLocal() as session:
+        yield session
+
+
+VALID = {
+    "full_name": "Asha Rao",
+    "email": "asha@example.com",
+    "phone": "+919876543210",
+    "password": "Str0ngPassw0rd",
+}
+
+
+@pytest.fixture
+def valid_payload():
+    return dict(VALID)
+
+
+===== D:\Tasks\meditrack\backend\tests\test_auth.py =====
+import logging
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import jwt
+import pytest
+from sqlalchemy import select, text
+
+from app import security
+from app.config import get_settings
+from app.models import User
+from app.routers import auth as auth_router
+
+REGISTER = "/api/auth/register"
+LOGIN = "/api/auth/login"
+ME = "/api/auth/me"
+
+
+def _auth(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+# ---------------------------------------------------------------- register
+def test_register_success_creates_user_and_returns_token(client, db, valid_payload):
+    r = client.post(REGISTER, json=valid_payload)
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["token_type"] == "bearer"
+    assert body["expires_in"] == get_settings().access_token_expire_minutes * 60
+    assert body["user"]["email"] == "asha@example.com"
+    assert body["user"]["full_name"] == "Asha Rao"
+    assert body["user"]["phone"] == "+919876543210"
+    assert "password" not in str(body).lower().replace("password_hash", "")
+    assert "password_hash" not in body["user"]
+
+    user = db.scalar(select(User).where(User.email == "asha@example.com"))
+    assert user is not None
+    assert user.created_at is not None
+    # Never plain text, and a real Argon2id hash.
+    assert user.password_hash != valid_payload["password"]
+    assert user.password_hash.startswith("$argon2id$")
+    assert security.verify_password(valid_payload["password"], user.password_hash)
+
+    # The token really belongs to that user.
+    assert security.decode_access_token(body["access_token"]) == user.id
+
+
+def test_register_normalizes_email_and_phone(client, db, valid_payload):
+    valid_payload["email"] = "  Asha@Example.COM "
+    valid_payload["phone"] = "+91 98765-43210"
+    r = client.post(REGISTER, json=valid_payload)
+    assert r.status_code == 201, r.text
+    assert r.json()["user"]["email"] == "asha@example.com"
+    assert r.json()["user"]["phone"] == "+919876543210"
+
+
+def test_register_duplicate_email_is_rejected_case_insensitively(client, db, valid_payload):
+    assert client.post(REGISTER, json=valid_payload).status_code == 201
+    valid_payload["email"] = "ASHA@example.com"
+    r = client.post(REGISTER, json=valid_payload)
+    assert r.status_code == 409
+    assert r.json()["detail"] == "email_already_registered"
+    assert "email" in r.json()["fields"]
+    assert db.scalar(text("SELECT count(*) FROM users")) == 1
+
+
+def test_register_duplicate_race_is_caught_by_db_constraint(client, db, valid_payload, monkeypatch):
+    """Both requests pass the pre-check; the unique index must still stop #2."""
+    assert client.post(REGISTER, json=valid_payload).status_code == 201
+    monkeypatch.setattr(auth_router, "get_user_by_email", lambda *_: None)
+    r = client.post(REGISTER, json=valid_payload)
+    assert r.status_code == 409
+    assert r.json()["detail"] == "email_already_registered"
+    assert db.scalar(text("SELECT count(*) FROM users")) == 1
+
+
+@pytest.mark.parametrize(
+    "field,value,expected_field",
+    [
+        ("email", "not-an-email", "email"),
+        ("email", "missing@tld", "email"),
+        ("phone", "12345", "phone"),
+        ("phone", "abcdefghijk", "phone"),
+        ("password", "short1A", "password"),
+        ("password", "alllowercase1", "password"),
+        ("password", "ALLUPPERCASE1", "password"),
+        ("password", "NoDigitsHere", "password"),
+        ("full_name", "A", "full_name"),
+    ],
+)
+def test_register_validation_errors(client, db, valid_payload, field, value, expected_field):
+    valid_payload[field] = value
+    r = client.post(REGISTER, json=valid_payload)
+    assert r.status_code == 422
+    body = r.json()
+    assert body["detail"] == "validation_error"
+    assert expected_field in body["fields"]
+    assert db.scalar(text("SELECT count(*) FROM users")) == 0
+
+
+def test_register_missing_fields(client):
+    r = client.post(REGISTER, json={})
+    assert r.status_code == 422
+    assert set(r.json()["fields"]) == {"full_name", "email", "phone", "password"}
+
+
+def test_validation_error_never_echoes_the_password(client, valid_payload):
+    valid_payload["password"] = "weak-secret-value"
+    r = client.post(REGISTER, json=valid_payload)
+    assert r.status_code == 422
+    assert "weak-secret-value" not in r.text
+
+
+# ------------------------------------------------------------------- login
+def test_login_success(client, valid_payload):
+    client.post(REGISTER, json=valid_payload)
+    r = client.post(LOGIN, json={"email": "ASHA@example.com", "password": valid_payload["password"]})
+    assert r.status_code == 200, r.text
+    token = r.json()["access_token"]
+    me = client.get(ME, headers=_auth(token))
+    assert me.status_code == 200
+    assert me.json()["email"] == "asha@example.com"
+
+
+def test_login_wrong_password_is_401(client, valid_payload):
+    client.post(REGISTER, json=valid_payload)
+    r = client.post(LOGIN, json={"email": valid_payload["email"], "password": "Wrong-Password1"})
+    assert r.status_code == 401
+    assert r.json()["detail"] == "invalid_credentials"
+    assert "access_token" not in r.json()
+
+
+def test_login_unknown_email_looks_identical_to_wrong_password(client, valid_payload):
+    client.post(REGISTER, json=valid_payload)
+    wrong_pw = client.post(LOGIN, json={"email": valid_payload["email"], "password": "Wrong-Password1"})
+    no_user = client.post(LOGIN, json={"email": "nobody@example.com", "password": "Wrong-Password1"})
+    assert no_user.status_code == wrong_pw.status_code == 401
+    assert no_user.json() == wrong_pw.json()
+
+
+def test_login_malformed_email_is_422(client):
+    r = client.post(LOGIN, json={"email": "nope", "password": "x"})
+    assert r.status_code == 422
+    assert "email" in r.json()["fields"]
+
+
+def test_login_empty_password_is_422(client):
+    r = client.post(LOGIN, json={"email": "a@example.com", "password": ""})
+    assert r.status_code == 422
+
+
+# --------------------------------------------------------------------- JWT
+def test_me_requires_token(client):
+    r = client.get(ME)
+    assert r.status_code == 401
+    assert r.json()["detail"] == "not_authenticated"
+
+
+def test_me_rejects_garbage_token(client):
+    r = client.get(ME, headers=_auth("not.a.jwt"))
+    assert r.status_code == 401
+    assert r.json()["detail"] == "token_invalid"
+
+
+def test_me_rejects_expired_token(client, valid_payload):
+    uid = uuid.UUID(client.post(REGISTER, json=valid_payload).json()["user"]["id"])
+    s = get_settings()
+    now = datetime.now(timezone.utc)
+    expired = jwt.encode(
+        {"sub": str(uid), "type": "access", "iat": now - timedelta(hours=2), "exp": now - timedelta(hours=1)},
+        s.jwt_secret.get_secret_value(),
+        algorithm=s.jwt_algorithm,
+    )
+    r = client.get(ME, headers=_auth(expired))
+    assert r.status_code == 401
+    assert r.json()["detail"] == "token_expired"
+
+
+def test_me_rejects_token_signed_with_other_secret(client, valid_payload):
+    uid = client.post(REGISTER, json=valid_payload).json()["user"]["id"]
+    now = datetime.now(timezone.utc)
+    forged = jwt.encode(
+        {"sub": uid, "type": "access", "iat": now, "exp": now + timedelta(hours=1)},
+        "a-completely-different-secret-value-123456",
+        algorithm="HS256",
+    )
+    assert client.get(ME, headers=_auth(forged)).status_code == 401
+
+
+def test_me_rejects_unsigned_alg_none_token(client, valid_payload):
+    uid = client.post(REGISTER, json=valid_payload).json()["user"]["id"]
+    now = datetime.now(timezone.utc)
+    none_token = jwt.encode(
+        {"sub": uid, "type": "access", "iat": now, "exp": now + timedelta(hours=1)},
+        key=None,
+        algorithm="none",
+    )
+    assert client.get(ME, headers=_auth(none_token)).status_code == 401
+
+
+def test_token_for_deleted_user_is_rejected(client, db, valid_payload):
+    token = client.post(REGISTER, json=valid_payload).json()["access_token"]
+    db.execute(text("DELETE FROM users"))
+    db.commit()
+    assert client.get(ME, headers=_auth(token)).status_code == 401
+
+
+# --------------------------------------------------- logging / CORS / misc
+def test_passwords_never_appear_in_logs(client, valid_payload, caplog):
+    secret = "Sup3rUniquePassw0rdMarker"
+    valid_payload["password"] = secret
+    with caplog.at_level(logging.DEBUG):
+        client.post(REGISTER, json=valid_payload)
+        client.post(LOGIN, json={"email": valid_payload["email"], "password": secret})
+        client.post(LOGIN, json={"email": valid_payload["email"], "password": secret + "x"})
+    assert secret not in caplog.text
+
+
+def test_cors_allows_flutter_web_localhost_any_port(client):
+    r = client.options(
+        REGISTER,
+        headers={
+            "Origin": "http://localhost:53412",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == "http://localhost:53412"
+
+
+def test_cors_blocks_unknown_origin(client):
+    r = client.options(
+        REGISTER,
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+    )
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_health(client):
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_unknown_route_uses_structured_error(client):
+    r = client.get("/api/nope")
+    assert r.status_code == 404
+    assert r.json()["detail"] == "http_404"
+
+
+===== D:\Tasks\meditrack\backend\tests\test_password_reset.py =====
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import text
+
+from app import mailer
+from app.config import Settings, get_settings
+from app.password_reset import hash_token
+from app.routers import auth as auth_router
+
+FORGOT = "/api/auth/forgot-password"
+RESET = "/api/auth/reset-password"
+REGISTER = "/api/auth/register"
+LOGIN = "/api/auth/login"
+NEW_PW = "BrandNewPassw0rd"
+
+
+class Outbox:
+    def __init__(self):
+        self.sent: list[tuple[str, str, str]] = []
+
+    def send(self, to, subject, body):
+        self.sent.append((to, subject, body))
+
+    def token(self) -> str:
+        m = re.search(r"token=([A-Za-z0-9_-]+)", self.sent[-1][2])
+        assert m, "no reset link in email"
+        return m.group(1)
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    box = Outbox()
+    # request_reset looks the sender up through the mailer module.
+    monkeypatch.setattr(mailer, "get_email_sender", lambda: box)
+    return box
+
+
+@pytest.fixture
+def user(client, valid_payload):
+    assert client.post(REGISTER, json=valid_payload).status_code == 201
+    return valid_payload
+
+
+def _token_rows(db):
+    return db.execute(text("SELECT token_hash, used_at, expires_at, created_at FROM password_reset_tokens ORDER BY created_at")).all()
+
+
+# ----------------------------------------------------------- forgot-password
+def test_forgot_password_emails_a_working_link_and_stores_only_a_hash(client, db, outbox, user):
+    r = client.post(FORGOT, json={"email": "ASHA@example.com"})
+    assert r.status_code == 202
+    assert len(outbox.sent) == 1
+    to, subject, body = outbox.sent[0]
+    assert to == "asha@example.com"
+    assert body.startswith("Hi Asha Rao")
+    token = outbox.token()
+    rows = _token_rows(db)
+    assert len(rows) == 1
+    assert rows[0].token_hash == hash_token(token) != token
+    assert token not in str(rows)
+    expiry = rows[0].expires_at - rows[0].created_at
+    assert timedelta(minutes=29) < expiry <= timedelta(minutes=30)
+
+
+def test_unknown_email_gets_identical_response_and_no_email(client, db, outbox, user):
+    known = client.post(FORGOT, json={"email": user["email"]})
+    unknown = client.post(FORGOT, json={"email": "nobody@example.com"})
+    assert known.status_code == unknown.status_code == 202
+    assert known.json() == unknown.json()
+    assert len(outbox.sent) == 1                      # only the real account
+    assert len(_token_rows(db)) == 1
+
+
+def test_forgot_password_malformed_email_is_422(client, outbox):
+    assert client.post(FORGOT, json={"email": "nope"}).status_code == 422
+    assert outbox.sent == []
+
+
+def test_second_request_inside_cooldown_sends_nothing(client, outbox, user):
+    client.post(FORGOT, json={"email": user["email"]})
+    client.post(FORGOT, json={"email": user["email"]})
+    assert len(outbox.sent) == 1
+
+
+def test_new_link_replaces_the_old_one(client, db, outbox, user):
+    client.post(FORGOT, json={"email": user["email"]})
+    first = outbox.token()
+    db.execute(text("UPDATE password_reset_tokens SET created_at = created_at - interval '5 minutes'"))
+    db.commit()
+    client.post(FORGOT, json={"email": user["email"]})
+    second = outbox.token()
+    assert len(outbox.sent) == 2 and first != second
+    old = client.post(RESET, json={"token": first, "new_password": NEW_PW})
+    assert old.status_code == 400 and old.json()["detail"] == "token_invalid"
+    assert client.post(RESET, json={"token": second, "new_password": NEW_PW}).status_code == 200
+
+
+def test_email_failure_is_swallowed_and_still_202(client, monkeypatch, user):
+    class Broken:
+        def send(self, *a):
+            raise RuntimeError("smtp down: secret-detail")
+    monkeypatch.setattr(mailer, "get_email_sender", lambda: Broken())
+    r = client.post(FORGOT, json={"email": user["email"]})
+    assert r.status_code == 202
+    assert "secret-detail" not in r.text
+
+
+# ------------------------------------------------------------ reset-password
+def test_reset_changes_password_and_token_is_single_use(client, outbox, user):
+    client.post(FORGOT, json={"email": user["email"]})
+    token = outbox.token()
+    r = client.post(RESET, json={"token": token, "new_password": NEW_PW})
+    assert r.status_code == 200, r.text
+    assert client.post(LOGIN, json={"email": user["email"], "password": NEW_PW}).status_code == 200
+    old = client.post(LOGIN, json={"email": user["email"], "password": user["password"]})
+    assert old.status_code == 401
+    again = client.post(RESET, json={"token": token, "new_password": "AnotherPassw0rd"})
+    assert again.status_code == 400 and again.json()["detail"] == "token_invalid"
+
+
+def test_unknown_token_is_400_token_invalid(client):
+    r = client.post(RESET, json={"token": "x" * 43, "new_password": NEW_PW})
+    assert r.status_code == 400
+    assert r.json()["detail"] == "token_invalid"
+
+
+def test_expired_token_is_410_token_expired(client, db, outbox, user):
+    client.post(FORGOT, json={"email": user["email"]})
+    token = outbox.token()
+    db.execute(text("UPDATE password_reset_tokens SET expires_at = now() - interval '1 minute'"))
+    db.commit()
+    r = client.post(RESET, json={"token": token, "new_password": NEW_PW})
+    assert r.status_code == 410
+    assert r.json()["detail"] == "token_expired"
+    assert client.post(LOGIN, json={"email": user["email"], "password": user["password"]}).status_code == 200
+
+
+def test_weak_new_password_is_422_and_does_not_burn_the_token(client, outbox, user):
+    client.post(FORGOT, json={"email": user["email"]})
+    token = outbox.token()
+    r = client.post(RESET, json={"token": token, "new_password": "weakpass-marker"})
+    assert r.status_code == 422
+    assert "new_password" in r.json()["fields"]
+    assert "weakpass-marker" not in r.text
+    assert client.post(RESET, json={"token": token, "new_password": NEW_PW}).status_code == 200
+
+
+def test_tokens_and_new_passwords_never_reach_the_logs(client, outbox, user, caplog):
+    secret_pw = "Sup3rUniqueResetMarker"
+    with caplog.at_level(logging.DEBUG):
+        client.post(FORGOT, json={"email": user["email"]})
+        token = outbox.token()
+        client.post(RESET, json={"token": token, "new_password": secret_pw})
+        client.post(RESET, json={"token": token, "new_password": secret_pw})
+    assert secret_pw not in caplog.text and token not in caplog.text
+
+
+# ------------------------------------------------------------- landing page
+def test_landing_page_hands_the_token_to_the_app(client):
+    token = "A" * 43
+    r = client.get("/reset-password", params={"token": token})
+    assert r.status_code == 200
+    assert f'href="{get_settings().app_deep_link}?token={token}"' in r.text
+    assert r.headers["cache-control"] == "no-store"
+    assert "default-src 'none'" in r.headers["content-security-policy"]
+
+
+@pytest.mark.parametrize("bad", ['"><script>alert(1)</script>', "short", "", "a b" * 10])
+def test_landing_page_rejects_odd_tokens_without_reflecting_them(client, bad):
+    r = client.get("/reset-password", params={"token": bad})
+    assert r.status_code == 400
+    assert "script" not in r.text.lower().replace("</style>", "")
+    assert "Open MediTrack" not in r.text
+
+
+# ------------------------------------------------------------ mail + config
+def test_console_sender_prints_the_message(capsys):
+    mailer.ConsoleEmailSender().send("a@b.co", "Subj", "Body with link")
+    out = capsys.readouterr().out
+    assert "a@b.co" in out and "Body with link" in out
+
+
+def test_smtp_sender_builds_and_sends_a_message(monkeypatch):
+    calls = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            calls["addr"] = (host, port)
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def starttls(self, context): calls["tls"] = True
+        def login(self, user, pw): calls["login"] = (user, pw)
+        def send_message(self, msg): calls["msg"] = msg
+
+    monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
+    s = Settings(_env_file=None, postgres_user="u", postgres_password="p", jwt_secret="x" * 40,
+                 email_backend="smtp", smtp_host="smtp.test", smtp_username="me", smtp_password="pw")
+    mailer.SmtpEmailSender(s).send("to@x.co", "Hello", "Body")
+    assert calls["addr"] == ("smtp.test", 587) and calls["tls"] and calls["login"] == ("me", "pw")
+    assert calls["msg"]["To"] == "to@x.co" and calls["msg"]["Subject"] == "Hello"
+
+
+def test_production_refuses_console_email_backend():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, postgres_user="u", postgres_password="p",
+                 jwt_secret="x" * 40, app_env="production", email_backend="console")
+
+
+def test_smtp_backend_requires_a_host():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, postgres_user="u", postgres_password="p",
+                 jwt_secret="x" * 40, email_backend="smtp")
+
+
+def test_smtp_failure_is_logged_with_a_readable_reason_but_not_the_token(client, monkeypatch, user, caplog):
+    import smtplib
+
+    class Rejecting:
+        def send(self, *a):
+            raise smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+    monkeypatch.setattr(mailer, "get_email_sender", lambda: Rejecting())
+    with caplog.at_level(logging.ERROR):
+        assert client.post(FORGOT, json={"email": user["email"]}).status_code == 202
+    assert "SMTPAuthenticationError" in caplog.text
+    assert "Username and Password not accepted" in caplog.text
+
+
+def test_send_test_email_command(monkeypatch, capsys):
+    from app import send_test_email
+    box = Outbox()
+    monkeypatch.setattr(mailer, "get_email_sender", lambda: box)
+    monkeypatch.setattr(get_settings(), "email_backend", "smtp")
+    monkeypatch.setattr(get_settings(), "smtp_host", "smtp.test")
+    assert send_test_email.main(["x", "me@example.com"]) == 0
+    assert box.sent[0][0] == "me@example.com"
+    assert send_test_email.main(["x", "not-an-email"]) == 2
+
+
+===== D:\Tasks\meditrack\backend\tests\__init__.py =====
+

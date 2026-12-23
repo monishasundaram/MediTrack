@@ -1,0 +1,1079 @@
+﻿
+===== lib\core\network\protected_api.dart =====
+
+// ignore_for_file: prefer_initializing_formals
+import 'api_client.dart';
+
+typedef TokenReader = Future<String?> Function();
+
+/// Calls that need a signed-in user. Wraps the single [ApiClient]:
+///  * reads the stored access token on every call (never cached in memory),
+///  * adds `utc_offset` so the server knows the user's "today",
+///  * on 401 (expired / invalid token) tells the app to end the session.
+class ProtectedApi {
+  ProtectedApi({
+    required ApiClient api,
+    required TokenReader readToken,
+    required Future<void> Function() onUnauthorized,
+    int Function()? utcOffsetMinutes,
+  })  : _api = api,
+        _readToken = readToken,
+        _onUnauthorized = onUnauthorized,
+        _utcOffset =
+            utcOffsetMinutes ?? (() => DateTime.now().timeZoneOffset.inMinutes);
+
+  final ApiClient _api;
+  final TokenReader _readToken;
+  final Future<void> Function() _onUnauthorized;
+  final int Function() _utcOffset;
+
+  Future<Map<String, dynamic>> get(String path,
+          {Map<String, dynamic>? query}) =>
+      _call('GET', path, query: query);
+
+  Future<Map<String, dynamic>> post(String path,
+          {Map<String, dynamic>? body}) =>
+      _call('POST', path, body: body);
+
+  Future<Map<String, dynamic>> put(String path,
+          {Map<String, dynamic>? body}) =>
+      _call('PUT', path, body: body);
+
+  Future<Map<String, dynamic>> patch(String path,
+          {Map<String, dynamic>? body}) =>
+      _call('PATCH', path, body: body);
+
+  Future<Map<String, dynamic>> delete(String path) => _call('DELETE', path);
+
+  Future<Map<String, dynamic>> _call(
+    String method,
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, dynamic>? body,
+  }) async {
+    if (!_api.isConfigured) throw const ApiException(code: 'not_configured');
+    final token = await _readToken();
+    if (token == null || token.isEmpty) {
+      await _onUnauthorized();
+      throw const ApiException(statusCode: 401, code: 'not_authenticated');
+    }
+    try {
+      return await _api.send(
+        method,
+        path,
+        query: {'utc_offset': _utcOffset(), ...?query},
+        body: body,
+        bearerToken: token,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) await _onUnauthorized();
+      rethrow;
+    }
+  }
+}
+
+===== lib\features\dashboard\presentation\providers\dashboard_provider.dart =====
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/network/no_retry.dart';
+
+import '../../../appointments/presentation/providers/appointment_provider.dart';
+import '../../../authentication/presentation/providers/protected_api_provider.dart';
+import '../../../medications/presentation/providers/medication_provider.dart';
+import '../../../notifications/presentation/providers/notification_provider.dart';
+import '../../data/remote_dashboard_repository.dart';
+import '../../domain/dashboard_repository.dart';
+import '../../domain/dashboard_summary.dart';
+
+final dashboardRepositoryProvider = Provider<DashboardRepository>(
+  (ref) => RemoteDashboardRepository(ref.watch(protectedApiProvider)),
+);
+
+/// ONE request feeds the whole home screen. Auto-disposed so another account
+/// signing in on the same device starts from a clean cache.
+final dashboardSummaryProvider = FutureProvider.autoDispose<DashboardSummary>(
+  (ref) => ref.watch(dashboardRepositoryProvider).summary(),
+  retry: noRetry,
+);
+
+/// Invalidates every cache that shows medical data, so each screen refetches
+/// once (lazily) instead of polling. Exposed as a provider so it works from
+/// widgets (WidgetRef) and from notifiers (Ref) alike.
+final healthDataRefresherProvider = Provider<void Function()>((ref) {
+  return () {
+    ref.invalidate(dashboardSummaryProvider);
+    ref.invalidate(medicationsProvider);
+    ref.invalidate(medicineDetailsProvider);
+    ref.invalidate(upcomingAppointmentsProvider);
+    ref.invalidate(appointmentDetailsProvider);
+    ref.invalidate(notificationFeedProvider);
+  };
+});
+
+/// Call after anything that changes medical data.
+void refreshHealthData(WidgetRef ref) => ref.read(healthDataRefresherProvider)();
+
+===== lib\features\dashboard\data\remote_dashboard_repository.dart =====
+
+import '../../../core/network/protected_api.dart';
+import '../domain/dashboard_repository.dart';
+import '../domain/dashboard_summary.dart';
+
+class RemoteDashboardRepository implements DashboardRepository {
+  RemoteDashboardRepository(this._api);
+  final ProtectedApi _api;
+
+  @override
+  Future<DashboardSummary> summary() async =>
+      DashboardSummary.fromJson(await _api.get('/api/dashboard/summary'));
+}
+
+===== lib\features\dashboard\domain\dashboard_repository.dart =====
+
+import 'dashboard_summary.dart';
+
+abstract interface class DashboardRepository {
+  Future<DashboardSummary> summary();
+}
+
+===== lib\core\router\app_router.dart =====
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/appointments/presentation/screens/add_appointment_screen.dart';
+import '../../features/appointments/presentation/screens/appointment_details_screen.dart';
+import '../../features/appointments/presentation/screens/appointments_screen.dart';
+import '../../features/authentication/presentation/providers/auth_provider.dart';
+import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
+import '../../features/authentication/presentation/screens/login_screen.dart';
+import '../../features/authentication/presentation/screens/register_screen.dart';
+import '../../features/authentication/presentation/screens/reset_password_screen.dart';
+import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
+import '../../features/dashboard/presentation/screens/home_shell.dart';
+import '../../features/medications/presentation/screens/add_medicine_screen.dart';
+import '../../features/medications/presentation/screens/edit_medicine_screen.dart';
+import '../../features/medications/presentation/screens/medicine_details_screen.dart';
+import '../../features/medications/presentation/screens/medicines_screen.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/welcome/presentation/screens/welcome_screen.dart';
+import '../widgets/coming_soon_screen.dart';
+import '../widgets/meditrack_logo.dart';
+
+abstract final class AppRoutes {
+  static const splash = '/';
+  static const welcome = '/welcome';
+  static const login = '/login';
+  static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const resetPassword = '/reset-password';
+  static const profileSetup = '/profile-setup';
+
+  // Bottom-navigation tabs
+  static const dashboard = '/dashboard';
+  static const medicines = '/medicines';
+  static const appointments = '/appointments';
+  static const profile = '/profile';
+
+  // Full-screen pages opened on top of the tabs
+  static const addMedicine = '/medicines/add';
+  static const medicineDetails = '/medicines/:id';
+  static const editMedicine = '/medicines/:id/edit';
+  static const addAppointment = '/appointments/add';
+  static const appointmentDetails = '/appointments/:id';
+  static const notifications = '/notifications';
+  static const medicineSearch = '/medicine-search';
+
+  static String medicineDetailsPath(String id) => '/medicines/$id';
+  static String editMedicinePath(String id) => '/medicines/$id/edit';
+  static String appointmentDetailsPath(String id) => '/appointments/$id';
+
+  static const publicRoutes = {
+    welcome,
+    login,
+    register,
+    forgotPassword,
+    resetPassword,
+  };
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Bridges Riverpod auth changes into go_router redirects.
+  final refresh = ValueNotifier<AuthState>(const AuthState());
+  ref.listen<AuthState>(authControllerProvider, (_, next) {
+    refresh.value = next;
+  });
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+
+      if (auth.status == AuthStatus.unknown) {
+        return loc == AppRoutes.splash ? null : AppRoutes.splash;
+      }
+      final isPublic = AppRoutes.publicRoutes.contains(loc);
+
+      if (auth.status == AuthStatus.authenticated) {
+        if (auth.profileSetupPending) {
+          return loc == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
+        }
+        return (isPublic ||
+                loc == AppRoutes.splash ||
+                loc == AppRoutes.profileSetup)
+            ? AppRoutes.dashboard
+            : null;
+      }
+      // Not signed in: every non-public route is protected.
+      if (loc == AppRoutes.splash) return AppRoutes.welcome;
+      if (!isPublic) {
+        return auth.sessionExpired ? AppRoutes.login : AppRoutes.welcome;
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (_, _) => const Scaffold(
+          body: Center(child: MediTrackLogo(size: 96)),
+        ),
+      ),
+      GoRoute(
+          path: AppRoutes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(
+          path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (_, _) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (_, state) =>
+            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: AppRoutes.profileSetup,
+        // PLACEHOLDER until the Profile Setup screen is built.
+        builder: (_, _) => ComingSoonScreen(
+          title: 'Profile Setup',
+          actionLabel: 'Continue to Dashboard',
+          onAction: () =>
+              ref.read(authControllerProvider.notifier).completeProfileSetup(),
+        ),
+      ),
+
+      // ---- Signed-in area: 4 tabs sharing one bottom navigation bar ----
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => HomeShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+                path: AppRoutes.dashboard,
+                builder: (_, _) => const DashboardScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+                path: AppRoutes.medicines,
+                builder: (_, _) => const MedicinesScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+                path: AppRoutes.appointments,
+                builder: (_, _) => const AppointmentsScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+                path: AppRoutes.profile,
+                builder: (_, _) => const ProfileScreen()),
+          ]),
+        ],
+      ),
+
+      // ---- Full-screen pages (static paths before ':id' paths) ----
+      GoRoute(
+          path: AppRoutes.addMedicine,
+          builder: (_, _) => const AddMedicineScreen()),
+      GoRoute(
+        path: AppRoutes.medicineDetails,
+        builder: (_, state) =>
+            MedicineDetailsScreen(medicineId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.editMedicine,
+        builder: (_, state) =>
+            EditMedicineScreen(medicineId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+          path: AppRoutes.addAppointment,
+          builder: (_, _) => const AddAppointmentScreen()),
+      GoRoute(
+        path: AppRoutes.appointmentDetails,
+        builder: (_, state) => AppointmentDetailsScreen(
+            appointmentId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+          path: AppRoutes.notifications,
+          builder: (_, _) => const NotificationsScreen()),
+      GoRoute(
+        path: AppRoutes.medicineSearch,
+        // PLACEHOLDER: the AI medicine search module is built separately.
+        builder: (_, _) => const ComingSoonScreen(title: 'AI Medicine Search'),
+      ),
+    ],
+  );
+});
+
+===== lib\features\medications\presentation\screens\medicines_screen.dart =====
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/health_strings.dart';
+import '../../../../core/network/api_error_message.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../providers/medication_provider.dart';
+import '../widgets/medication_tile.dart';
+
+class MedicinesScreen extends ConsumerWidget {
+  const MedicinesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final meds = ref.watch(medicationsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: Text(HealthStrings.myMedicines,
+            style: Theme.of(context).textTheme.headlineSmall),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(AppRoutes.addMedicine),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text(HealthStrings.addMedicine),
+      ),
+      body: meds.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => ErrorRetryView(
+          message: describeApiError(e),
+          onRetry: () => ref.invalidate(medicationsProvider),
+        ),
+        data: (list) => list.isEmpty
+            ? EmptyStateView(
+                icon: Icons.medication_outlined,
+                title: HealthStrings.noMedicines,
+                message: HealthStrings.noMedicinesBody,
+                actionLabel: HealthStrings.addMedicine,
+                onAction: () => context.push(AppRoutes.addMedicine),
+              )
+            : RefreshIndicator(
+                onRefresh: () => ref.refresh(medicationsProvider.future),
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) => MedicationTile(medication: list[i]),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+===== lib\features\medications\presentation\screens\medicine_details_screen.dart =====
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/health_strings.dart';
+import '../../../../core/network/api_error_message.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/date_format.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../domain/medication.dart';
+import '../providers/medication_actions_provider.dart';
+import '../providers/medication_provider.dart';
+
+class MedicineDetailsScreen extends ConsumerWidget {
+  const MedicineDetailsScreen({super.key, required this.medicineId});
+  final String medicineId;
+
+  void _showFailure(BuildContext context, WidgetRef ref) {
+    final message = ref.read(medicationActionsProvider).errorMessage;
+    if (message == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _updateStock(BuildContext context, WidgetRef ref, Medication m) async {
+    final controller = TextEditingController(text: '${m.stockQuantity}');
+    final value = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(HealthStrings.refill),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(hintText: 'Units in stock'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text(HealthStrings.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, int.tryParse(controller.text.trim())),
+            child: const Text(HealthStrings.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || !context.mounted) return;
+    final ok = await ref.read(medicationActionsProvider.notifier).updateStock(m.id, value);
+    if (!ok && context.mounted) _showFailure(context, ref);
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, Medication m) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(HealthStrings.deleteMedicine),
+        content: const Text(HealthStrings.deleteMedicineBody),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(HealthStrings.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(HealthStrings.delete,
+                style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await ref.read(medicationActionsProvider.notifier).delete(m.id);
+    if (!context.mounted) return;
+    if (!ok) return _showFailure(context, ref);
+    messenger.showSnackBar(const SnackBar(content: Text(HealthStrings.medicineDeleted)));
+    context.canPop() ? context.pop() : context.go(AppRoutes.medicines);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final med = ref.watch(medicineDetailsProvider(medicineId));
+    final busy = ref.watch(medicationActionsProvider.select((s) => s.isSaving));
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: Text(HealthStrings.medicineDetails, style: text.headlineSmall),
+        actions: [
+          if (med.hasValue)
+            IconButton(
+              tooltip: HealthStrings.editMedicine,
+              onPressed: busy
+                  ? null
+                  : () => context.push(AppRoutes.editMedicinePath(medicineId)),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: med.when(
+          skipLoadingOnReload: true,
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => ErrorRetryView(
+            message: describeApiError(e),
+            onRetry: () => ref.invalidate(medicineDetailsProvider(medicineId)),
+          ),
+          data: (m) => ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              Text(m.name, style: text.headlineSmall),
+              const SizedBox(height: 4),
+              Text('${m.dosage} Â· ${m.form.label}',
+                  style: text.bodyMedium?.copyWith(color: AppColors.secondary)),
+              const SizedBox(height: 20),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Row(Icons.schedule_rounded, 'Daily times',
+                        m.times.map(formatHhmm).join(', ')),
+                    _Row(Icons.inventory_2_outlined, 'In stock',
+                        '${m.stockQuantity} (alert at ${m.lowStockThreshold})',
+                        highlight: m.isLowStock),
+                    _Row(Icons.event_outlined, 'Started', formatFullDate(m.startDate)),
+                    if (m.endDate != null)
+                      _Row(Icons.event_busy_outlined, 'Ends', formatFullDate(m.endDate!)),
+                    if (m.instructions != null)
+                      _Row(Icons.notes_rounded, 'Instructions', m.instructions!),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: busy ? null : () => context.push(AppRoutes.editMedicinePath(m.id)),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text(HealthStrings.editMedicine),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _updateStock(context, ref, m),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.secondary),
+                ),
+                icon: const Icon(Icons.inventory_rounded),
+                label: const Text(HealthStrings.refill),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: busy ? null : () => _delete(context, ref, m),
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                icon: const Icon(Icons.delete_outline_rounded),
+                label: const Text(HealthStrings.deleteMedicine),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.icon, this.label, this.value, {this.highlight = false});
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: highlight ? AppColors.error : AppColors.secondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                Text(value,
+                    style: text.bodyMedium?.copyWith(
+                        color: highlight ? AppColors.error : AppColors.primary,
+                        fontWeight: FontWeight.w500)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+===== lib\features\medications\presentation\widgets\medication_tile.dart =====
+
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/date_format.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../domain/medication.dart';
+
+class MedicationTile extends StatelessWidget {
+  const MedicationTile({super.key, required this.medication});
+  final Medication medication;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final m = medication;
+    return AppCard(
+      onTap: () => context.push(AppRoutes.medicineDetailsPath(m.id)),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.medication_rounded, color: AppColors.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(m.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text('${m.dosage} Â· ${m.times.map(formatHhmm).join(', ')}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                if (m.isLowStock)
+                  Text(
+                    m.stockQuantity == 0 ? 'Out of stock' : 'Only ${m.stockQuantity} left',
+                    style: text.bodySmall?.copyWith(color: AppColors.error),
+                  ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.secondary),
+        ],
+      ),
+    );
+  }
+}
+
+===== lib\core\utils\date_format.dart =====
+
+const _weekdays = [
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+];
+const _months = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+  'September', 'October', 'November', 'December'
+];
+
+String formatLongDate(DateTime d) =>
+    '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
+
+String formatShortDate(DateTime d) =>
+    '${_weekdays[d.weekday - 1].substring(0, 3)}, ${d.day} ${_months[d.month - 1].substring(0, 3)}';
+
+String formatFullDate(DateTime d) =>
+    '${d.day} ${_months[d.month - 1].substring(0, 3)} ${d.year}';
+
+String formatClock(int hour, int minute) {
+  final h12 = hour % 12 == 0 ? 12 : hour % 12;
+  final period = hour < 12 ? 'AM' : 'PM';
+  return '$h12:${minute.toString().padLeft(2, '0')} $period';
+}
+
+/// "08:00" -> "8:00 AM"
+String formatHhmm(String hhmm) {
+  final parts = hhmm.split(':');
+  if (parts.length < 2) return hhmm;
+  return formatClock(int.tryParse(parts[0]) ?? 0, int.tryParse(parts[1]) ?? 0);
+}
+
+String formatDateTime(DateTime d) =>
+    '${formatShortDate(d)} Â· ${formatClock(d.hour, d.minute)}';
+
+String twoDigits(int n) => n.toString().padLeft(2, '0');
+
+/// yyyy-mm-dd for API payloads.
+String isoDate(DateTime d) => '${d.year}-${twoDigits(d.month)}-${twoDigits(d.day)}';
+
+String greetingFor(DateTime now) {
+  if (now.hour < 12) return 'Good morning';
+  if (now.hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+String firstName(String fullName) {
+  final t = fullName.trim();
+  return t.isEmpty ? '' : t.split(RegExp(r'\s+')).first;
+}
+
+===== lib\core\widgets\app_card.dart =====
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_colors.dart';
+
+/// Flat white surface with a soft accent border (no shadow).
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.color = AppColors.surface,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color color;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(20);
+    return Material(
+      color: color,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: color == AppColors.surface
+                  ? AppColors.accent
+                  : Colors.transparent,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+===== test\fakes.dart =====
+
+import 'package:meditrack/core/network/api_client.dart';
+import 'package:meditrack/features/appointments/domain/appointment.dart';
+import 'package:meditrack/features/appointments/domain/appointment_repository.dart';
+import 'package:meditrack/features/authentication/data/session_storage.dart';
+import 'package:meditrack/features/authentication/domain/auth_exception.dart';
+import 'package:meditrack/features/authentication/domain/auth_repository.dart';
+import 'package:meditrack/features/authentication/domain/auth_session.dart';
+import 'package:meditrack/features/dashboard/domain/dashboard_repository.dart';
+import 'package:meditrack/features/dashboard/domain/dashboard_summary.dart';
+import 'package:meditrack/features/medications/domain/medication.dart';
+import 'package:meditrack/features/medications/domain/medication_repository.dart';
+import 'package:meditrack/features/notifications/domain/app_notification.dart';
+import 'package:meditrack/features/notifications/domain/notification_repository.dart';
+import 'package:meditrack/features/profile/domain/profile_repository.dart';
+import 'package:meditrack/features/profile/domain/user_profile.dart';
+
+// ---------------- auth ----------------
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.restored});
+  AuthSession? restored;
+  AuthException? loginError;
+  int loginCalls = 0;
+  int logoutCalls = 0;
+  Future<void> Function()? loginGate;
+
+  @override
+  Future<AuthSession?> restoreSession() async => restored;
+
+  @override
+  Future<AuthSession> login(
+      {required String email, required String password}) async {
+    loginCalls++;
+    await loginGate?.call();
+    if (loginError != null) throw loginError!;
+    return const AuthSession(accessToken: 'token');
+  }
+
+  @override
+  Future<void> logout() async => logoutCalls++;
+
+  @override
+  Future<AuthSession> register(
+          {required String fullName,
+          required String email,
+          required String phone,
+          required String password}) async =>
+      const AuthSession(accessToken: 'token');
+
+  @override
+  Future<void> requestPasswordReset(String email) async {}
+
+  @override
+  Future<void> resetPassword(
+      {required String token, required String newPassword}) async {}
+}
+
+class FakeSessionStorage extends SessionStorage {
+  AuthSession? stored;
+  bool cleared = false;
+
+  @override
+  Future<AuthSession?> read() async => stored;
+
+  @override
+  Future<void> save(AuthSession s) async => stored = s;
+
+  @override
+  Future<void> clear() async {
+    stored = null;
+    cleared = true;
+  }
+}
+
+class RecordedCall {
+  RecordedCall(this.method, this.path, this.query, this.body, this.bearerToken);
+  final String method;
+  final String path;
+  final Map<String, dynamic>? query;
+  final Map<String, dynamic>? body;
+  final String? bearerToken;
+}
+
+class FakeApiClient extends ApiClient {
+  FakeApiClient({bool configured = true, this.onSend, this.onGet})
+      : super(baseUrl: configured ? 'http://test' : '');
+
+  final Map<String, dynamic> Function(RecordedCall call)? onSend;
+  final Map<String, dynamic> Function(String path, String? token)? onGet;
+  final List<RecordedCall> calls = [];
+
+  @override
+  Future<Map<String, dynamic>> send(
+    String method,
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, dynamic>? body,
+    String? bearerToken,
+  }) async {
+    final call = RecordedCall(method, path, query, body, bearerToken);
+    calls.add(call);
+    return onSend?.call(call) ?? <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>> getJson(String path, {String? bearerToken}) async =>
+      onGet?.call(path, bearerToken) ?? <String, dynamic>{};
+}
+
+// ---------------- sample data ----------------
+DoseItem sampleDose(String id, String name, String time, DoseStatus status) =>
+    DoseItem(
+      scheduleId: id,
+      medicationId: 'm-$id',
+      medicationName: name,
+      dosage: '500 mg',
+      form: MedicationForm.tablet,
+      time: time,
+      status: status,
+    );
+
+DashboardSummary sampleSummary({int unread = 2}) => DashboardSummary(
+      userName: 'Asha Rao',
+      date: DateTime(2026, 12, 17),
+      adherence: const Adherence(
+          total: 3, taken: 1, skipped: 0, missed: 0, pending: 2, percent: 33),
+      nextDose: sampleDose('s2', 'Metformin', '13:00', DoseStatus.pending),
+      today: [
+        sampleDose('s1', 'Aspirin', '08:00', DoseStatus.taken),
+        sampleDose('s2', 'Metformin', '13:00', DoseStatus.pending),
+        sampleDose('s3', 'Vitamin D', '20:00', DoseStatus.pending),
+      ],
+      lowStock: const [
+        LowStockItem(
+          medicationId: 'm3',
+          name: 'Vitamin D',
+          dosage: '1000 IU',
+          stockQuantity: 3,
+          lowStockThreshold: 5,
+        ),
+      ],
+      appointments: [
+        Appointment(
+          id: 'a1',
+          title: 'Cardiology check-up',
+          startsAt: DateTime(2026, 12, 20, 10, 30),
+          doctorName: 'Dr. Mehta',
+        ),
+      ],
+      unreadNotifications: unread,
+    );
+
+DashboardSummary emptySummary() => DashboardSummary(
+      userName: 'Asha Rao',
+      date: DateTime(2026, 12, 17),
+      adherence: const Adherence(
+          total: 0, taken: 0, skipped: 0, missed: 0, pending: 0, percent: 0),
+      nextDose: null,
+      today: const [],
+      lowStock: const [],
+      appointments: const [],
+      unreadNotifications: 0,
+    );
+
+// ---------------- feature fakes ----------------
+class FakeDashboardRepository implements DashboardRepository {
+  FakeDashboardRepository(this.onSummary);
+  final Future<DashboardSummary> Function(int call) onSummary;
+  int calls = 0;
+
+  @override
+  Future<DashboardSummary> summary() => onSummary(++calls);
+}
+
+Medication sampleMedication({
+  String id = 'm1',
+  String name = 'Metformin',
+  List<String> times = const ['08:00', '20:00'],
+  int stock = 30,
+  String? instructions = 'With food',
+  DateTime? endDate,
+}) =>
+    Medication(
+      id: id,
+      name: name,
+      dosage: '500 mg',
+      form: MedicationForm.tablet,
+      times: times,
+      stockQuantity: stock,
+      lowStockThreshold: 5,
+      startDate: DateTime(2026, 12, 1),
+      instructions: instructions,
+      endDate: endDate,
+    );
+
+class FakeMedicationRepository implements MedicationRepository {
+  FakeMedicationRepository({List<Medication>? meds}) : meds = meds ?? [];
+
+  final List<Medication> meds;
+  final List<(String, DoseStatus)> doseUpdates = [];
+  final List<NewMedication> created = [];
+  final List<(String, NewMedication)> updated = [];
+  final List<(String, int)> stockUpdates = [];
+  final List<String> deleted = [];
+
+  /// Make the next N list() calls fail (to test error + retry).
+  int failListTimes = 0;
+  Object? writeError;
+  int listCalls = 0;
+
+  void _maybeFailWrite() {
+    if (writeError != null) throw writeError!;
+  }
+
+  @override
+  Future<List<Medication>> list() async {
+    listCalls++;
+    if (failListTimes > 0) {
+      failListTimes--;
+      throw const ApiException(isNetwork: true);
+    }
+    return List.of(meds);
+  }
+
+  @override
+  Future<Medication> get(String id) async =>
+      meds.firstWhere((m) => m.id == id);
+
+  @override
+  Future<Medication> create(NewMedication m) async {
+    _maybeFailWrite();
+    created.add(m);
+    final saved = sampleMedication(
+        id: 'new-${created.length}', name: m.name, times: m.times);
+    meds.add(saved);
+    return saved;
+  }
+
+  @override
+  Future<Medication> update(String id, NewMedication m) async {
+    _maybeFailWrite();
+    updated.add((id, m));
+    return sampleMedication(id: id, name: m.name, times: m.times);
+  }
+
+  @override
+  Future<Medication> updateStock(String id, int stockQuantity) async {
+    _maybeFailWrite();
+    stockUpdates.add((id, stockQuantity));
+    return sampleMedication(id: id, stock: stockQuantity);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    _maybeFailWrite();
+    deleted.add(id);
+    meds.removeWhere((m) => m.id == id);
+  }
+
+  @override
+  Future<DoseItem> setDoseStatus(String scheduleId, DoseStatus status) async {
+    doseUpdates.add((scheduleId, status));
+    return sampleDose(scheduleId, 'Metformin', '13:00', status);
+  }
+}
+
+class FakeAppointmentRepository implements AppointmentRepository {
+  @override
+  Future<List<Appointment>> upcoming() async => const [];
+  @override
+  Future<Appointment> get(String id) => throw UnimplementedError();
+  @override
+  Future<Appointment> create(NewAppointment appointment) =>
+      throw UnimplementedError();
+  @override
+  Future<void> delete(String id) => throw UnimplementedError();
+}
+
+class FakeNotificationRepository implements NotificationRepository {
+  @override
+  Future<NotificationFeed> list() async =>
+      const NotificationFeed(items: [], unreadCount: 0);
+  @override
+  Future<void> markRead(String id) async {}
+  @override
+  Future<void> markAllRead() async {}
+}
+
+class FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<UserProfile> me() async => UserProfile(
+        id: 'u1',
+        fullName: 'Asha Rao',
+        email: 'asha@example.com',
+        phone: '+919876543210',
+        createdAt: DateTime(2026, 12, 1),
+      );
+}
+
+===== android\app\src\main\res\values\styles.xml =====
+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Theme applied to the Android Window while the process is starting when the OS's Dark Mode setting is off -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <!-- Show a splash screen on the activity. Automatically removed when
+             the Flutter engine draws its first frame -->
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+    <!-- Theme applied to the Android Window as soon as the process has started.
+         This theme determines the color of the Android Window while your
+         Flutter UI initializes, as well as behind your Flutter UI while its
+         running.
+
+         This Theme is only used starting with V2 of Flutter's Android embedding. -->
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+    </style>
+</resources>

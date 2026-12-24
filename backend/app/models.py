@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     Numeric,
     String,
     Time,
@@ -303,6 +304,155 @@ class StockTransaction(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class FamilyCircle(Base):
+    """A private circle. The owner is the only account allowed to administer it."""
+
+    __tablename__ = "family_circles"
+    __table_args__ = (Index("ix_family_circles_owner", "owner_user_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class FamilyMember(Base):
+    """Membership grants access to circle metadata; data access is separately consented."""
+
+    __tablename__ = "family_members"
+    __table_args__ = (
+        UniqueConstraint("circle_id", "user_id", name="uq_family_member_circle_user"),
+        CheckConstraint(
+            "role IN ('OWNER','CAREGIVER','VIEWER')", name="ck_family_members_role"
+        ),
+        CheckConstraint(
+            "status IN ('ACTIVE','REMOVED')", name="ck_family_members_status"
+        ),
+        Index("ix_family_members_user_status", "user_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    circle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("family_circles.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(12), default="VIEWER", nullable=False)
+    status: Mapped[str] = mapped_column(String(10), default="ACTIVE", nullable=False)
+    can_view_medications: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    can_manage_medications: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    can_view_appointments: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    can_manage_appointments: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    can_view_documents: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    can_view_dependents: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    can_view_adherence: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    share_medications: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    share_appointments: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    share_documents: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    share_adherence: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class FamilyInvitation(Base):
+    """Only a digest of the bearer invitation token is persisted."""
+
+    __tablename__ = "family_invitations"
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('CAREGIVER','VIEWER')", name="ck_family_invitations_role"
+        ),
+        Index("ix_family_invitations_circle_created", "circle_id", "created_at"),
+        Index("ix_family_invitations_expires", "expires_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    circle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("family_circles.id", ondelete="CASCADE"), nullable=False
+    )
+    invited_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    role: Mapped[str] = mapped_column(String(12), nullable=False)
+    permissions: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    rejected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class FamilyDependent(Base):
+    """A dependent profile; health details are private to the circle until granted."""
+
+    __tablename__ = "family_dependents"
+    __table_args__ = (
+        Index("ix_family_dependents_circle", "circle_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    circle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("family_circles.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    full_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    relationship_label: Mapped[str] = mapped_column(String(40), nullable=False)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    blood_group: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    allergies: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    emergency_contact: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class FamilyAuditEvent(Base):
+    """Append-only security audit trail. No update/delete API is provided."""
+
+    __tablename__ = "family_audit_events"
+    __table_args__ = (
+        Index("ix_family_audit_circle_created", "circle_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    circle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("family_circles.id", ondelete="CASCADE"), nullable=False
+    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    target_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    action: Mapped[str] = mapped_column(String(60), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    resource_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    details: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
 
 
 class Document(Base):

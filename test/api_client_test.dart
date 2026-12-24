@@ -48,6 +48,17 @@ void main() {
     expect(adapter.last!.data, {'email': 'a@b.co', 'password': 'x'});
   });
 
+
+  test('JSON array responses are exposed through the items field', () async {
+    final adapter = _FakeAdapter((_) => ResponseBody.fromString(
+      jsonEncode([{'id': 'circle-1'}]),
+      200,
+      headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+    ));
+    final result = await _client(adapter).getJson('/api/family/circles');
+    expect((result['items'] as List).single['id'], 'circle-1');
+  });
+
   test('error responses expose status and the backend detail code only', () async {
     final adapter = _FakeAdapter(
       (_) => _json(409, {

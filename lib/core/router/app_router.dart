@@ -30,6 +30,7 @@ import '../../features/medications/presentation/screens/medicine_details_screen.
 import '../../features/medications/presentation/screens/medicines_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/family/presentation/screens/family_screen.dart';
 import '../../features/stock/presentation/screens/refill_form_screen.dart';
 import '../../features/stock/presentation/screens/refill_history_screen.dart';
 import '../../features/stock/presentation/screens/stock_details_screen.dart';
@@ -53,6 +54,7 @@ abstract final class AppRoutes {
   static const medicines = '/medicines';
   static const appointments = '/appointments';
   static const profile = '/profile';
+  static const family = '/family';
 
   // Full-screen pages opened on top of the tabs
   static const addMedicine = '/medicines/add';
@@ -207,6 +209,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const ProfileScreen()),
           ]),
         ],
+      ),
+
+      GoRoute(
+        path: AppRoutes.family,
+        builder: (_, _) => const FamilyScreen(),
       ),
 
       // ---- Full-screen pages (static paths before ':id' paths) ----

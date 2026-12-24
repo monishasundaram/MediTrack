@@ -173,10 +173,12 @@ class ApiClient {
     // Error bodies of a byte download arrive as bytes.
     if (data is List<int>) data = utf8.decode(data, allowMalformed: true);
     if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is List) return <String, dynamic>{'items': data};
     if (data is String && data.trim().isNotEmpty) {
       try {
         final d = jsonDecode(data);
         if (d is Map) return Map<String, dynamic>.from(d);
+        if (d is List) return <String, dynamic>{'items': d};
       } on FormatException {
         // fall through
       }

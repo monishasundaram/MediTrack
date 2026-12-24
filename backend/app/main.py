@@ -13,6 +13,7 @@ from app.routers import (
     auth,
     dashboard,
     documents,
+    family,
     medications,
     notifications,
     stock,
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(notifications.router)
     app.include_router(dashboard.router)
     app.include_router(documents.router)
+    app.include_router(family.router)
     app.include_router(stock.router)
     app.include_router(web.router)
 

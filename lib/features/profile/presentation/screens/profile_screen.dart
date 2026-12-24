@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/health_strings.dart';
@@ -71,6 +72,28 @@ class ProfileScreen extends ConsumerWidget {
                     _Info(Icons.mail_outline_rounded, 'Email', p.email),
                     _Info(Icons.phone_outlined, 'Phone', p.phone),
                     _Info(Icons.calendar_today_outlined, 'Member since', formatFullDate(p.createdAt)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              AppCard(
+                onTap: () => context.push('/family'),
+                child: const Row(
+                  children: [
+                    Icon(Icons.family_restroom_rounded, color: AppColors.secondary),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Family & Caregivers',
+                              style: TextStyle(fontWeight: FontWeight.w600)),
+                          SizedBox(height: 3),
+                          Text('Manage circles, invitations and sharing consent'),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded),
                   ],
                 ),
               ),

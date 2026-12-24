@@ -87,7 +87,9 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<void> requestPasswordReset(String email) async {
-    if (!_api.isConfigured) throw const AuthException(AuthFailure.notConfigured);
+    if (!_api.isConfigured) {
+      throw const AuthException(AuthFailure.notConfigured);
+    }
     try {
       await _api.postJson(forgotPasswordPath, {'email': email});
     } on ApiException catch (e) {
@@ -135,7 +137,17 @@ class RemoteAuthRepository implements AuthRepository {
     final stored = await _storage.read();
     if (stored == null || !_api.isConfigured) return stored;
     try {
-      await _api.getJson(mePath, bearerToken: stored.accessToken);
+      final me = await _api.getJson(mePath, bearerToken: stored.accessToken);
+      final id = me['id'];
+      if (id is String && id.isNotEmpty) {
+        final refreshed = AuthSession(
+          accessToken: stored.accessToken,
+          refreshToken: stored.refreshToken,
+          accountId: id,
+        );
+        await _storage.save(refreshed);
+        return refreshed;
+      }
       return stored;
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
@@ -156,7 +168,9 @@ class RemoteAuthRepository implements AuthRepository {
     Map<String, dynamic> body,
     AuthFailure? Function(ApiException) mapStatus,
   ) async {
-    if (!_api.isConfigured) throw const AuthException(AuthFailure.notConfigured);
+    if (!_api.isConfigured) {
+      throw const AuthException(AuthFailure.notConfigured);
+    }
     try {
       return await _api.postJson(path, body);
     } on ApiException catch (e) {
@@ -177,9 +191,12 @@ class RemoteAuthRepository implements AuthRepository {
       throw const AuthException(AuthFailure.server);
     }
     final refresh = json['refresh_token'];
+    final user = json['user'];
+    final accountId = user is Map ? user['id'] : null;
     final session = AuthSession(
       accessToken: access,
       refreshToken: refresh is String ? refresh : null,
+      accountId: accountId is String ? accountId : null,
     );
     await _storage.save(session);
     return session;

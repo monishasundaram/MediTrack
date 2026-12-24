@@ -24,11 +24,11 @@ class AppointmentStatusBadge extends StatelessWidget {
             : AppColors.accent.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(status.label,
-          style: Theme.of(context)
-              .textTheme
-              .labelSmall
-              ?.copyWith(color: color, fontWeight: FontWeight.w600)),
+      child: Text(
+        status.label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w600),
+      ),
     );
   }
 }
@@ -62,14 +62,22 @@ class AppointmentTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(a.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  a.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 Text(formatDateTime(a.startsAt), style: muted),
                 if (who.isNotEmpty)
-                  Text(who,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+                  Text(
+                    who,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
               ],
             ),
           ),

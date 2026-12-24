@@ -13,31 +13,41 @@ class RemoteDoseRepository implements DoseRepository {
   static Map<String, dynamic> _map(Object? e) =>
       Map<String, dynamic>.from(e as Map);
 
-  static List<DoseItem> _doses(Map<String, dynamic> json) =>
-      [for (final e in json['items'] as List) DoseItem.fromJson(_map(e))];
+  static List<DoseItem> _doses(Map<String, dynamic> json) => [
+    for (final e in json['items'] as List) DoseItem.fromJson(_map(e)),
+  ];
 
   @override
-  Future<List<DoseItem>> today() async => _doses(await _api.get('$_base/today'));
+  Future<List<DoseItem>> today() async =>
+      _doses(await _api.get('$_base/today'));
 
   @override
-  Future<List<DoseItem>> upcoming({required int hours}) async => _doses(
-      await _api.get('$_base/doses/upcoming', query: {'hours': hours}));
+  Future<List<DoseItem>> upcoming({required int hours}) async =>
+      _doses(await _api.get('$_base/doses/upcoming', query: {'hours': hours}));
 
   @override
-  Future<List<DoseItem>> history(
-          {required DateTime start, required DateTime end}) async =>
-      _doses(await _api.get('$_base/doses/history',
-          query: {'start': isoDate(start), 'end': isoDate(end)}));
+  Future<List<DoseItem>> history({
+    required DateTime start,
+    required DateTime end,
+  }) async => _doses(
+    await _api.get(
+      '$_base/doses/history',
+      query: {'start': isoDate(start), 'end': isoDate(end)},
+    ),
+  );
 
   @override
   Future<AdherenceHistory> adherence({required int days}) async =>
       AdherenceHistory.fromJson(
-          await _api.get('$_base/adherence', query: {'days': days}));
+        await _api.get('$_base/adherence', query: {'days': days}),
+      );
 
   @override
   Future<void> snooze(String scheduleId, int minutes) async {
-    await _api.post('$_base/doses/$scheduleId/snooze',
-        body: {'minutes': minutes});
+    await _api.post(
+      '$_base/doses/$scheduleId/snooze',
+      body: {'minutes': minutes},
+    );
   }
 
   @override
@@ -52,6 +62,7 @@ class RemoteDoseRepository implements DoseRepository {
   @override
   Future<void> setActive(String medicationId, bool active) async {
     await _api.post(
-        '$_base/$medicationId/${active ? 'activate' : 'deactivate'}');
+      '$_base/$medicationId/${active ? 'activate' : 'deactivate'}',
+    );
   }
 }

@@ -25,8 +25,10 @@ class MedicinesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.myMedicines,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.myMedicines,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         actions: [
           IconButton(
             tooltip: HealthStrings.stockOverview,
@@ -60,7 +62,8 @@ class MedicinesScreen extends ConsumerWidget {
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-                  itemCount: list.length + (paused.isEmpty ? 0 : paused.length + 1),
+                  itemCount:
+                      list.length + (paused.isEmpty ? 0 : paused.length + 1),
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (_, i) {
                     if (i < list.length) {
@@ -99,7 +102,8 @@ class _PausedTile extends ConsumerWidget {
                 refresh();
               } catch (e) {
                 messenger.showSnackBar(
-                    SnackBar(content: Text(describeApiError(e))));
+                  SnackBar(content: Text(describeApiError(e))),
+                );
               }
             },
             child: const Text(HealthStrings.resume),

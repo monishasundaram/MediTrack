@@ -49,8 +49,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     }
 
     final missingToken = token == null || token.isEmpty;
-    final failure =
-        missingToken ? AuthFailure.invalidResetToken : state.linkFailure;
+    final failure = missingToken
+        ? AuthFailure.invalidResetToken
+        : state.linkFailure;
     if (failure != null) {
       final expired = failure == AuthFailure.expiredResetToken;
       return AuthScaffold(
@@ -59,8 +60,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             : AppStrings.linkInvalidHeading,
         child: AuthStatusView(
           icon: Icons.link_off_rounded,
-          message:
-              expired ? AppStrings.linkExpiredBody : AppStrings.linkInvalidBody,
+          message: expired
+              ? AppStrings.linkExpiredBody
+              : AppStrings.linkInvalidBody,
           primaryLabel: AppStrings.requestNewLink,
           onPrimary: toForgot,
           secondaryLabel: AppStrings.backToLogin,

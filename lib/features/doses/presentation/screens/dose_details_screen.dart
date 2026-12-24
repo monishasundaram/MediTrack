@@ -17,8 +17,11 @@ import '../providers/dose_providers.dart';
 import '../widgets/dose_widgets.dart';
 
 class DoseDetailsScreen extends ConsumerWidget {
-  const DoseDetailsScreen(
-      {super.key, required this.scheduleId, required this.date});
+  const DoseDetailsScreen({
+    super.key,
+    required this.scheduleId,
+    required this.date,
+  });
   final String scheduleId;
   final String date; // yyyy-mm-dd
 
@@ -30,8 +33,10 @@ class DoseDetailsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.doseDetails,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.doseDetails,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: dose.when(
@@ -62,11 +67,12 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final medicine =
-        ref.watch(medicineDetailsProvider(dose.medicationId)).value;
+    final medicine = ref
+        .watch(medicineDetailsProvider(dose.medicationId))
+        .value;
     final open = dose.status == DoseStatus.pending;
-    final recorded = dose.status == DoseStatus.taken ||
-        dose.status == DoseStatus.skipped;
+    final recorded =
+        dose.status == DoseStatus.taken || dose.status == DoseStatus.skipped;
     final due = isDue(dose, DateTime.now());
 
     return ListView(
@@ -74,28 +80,31 @@ class _Body extends ConsumerWidget {
       children: [
         Text(dose.medicationName, style: text.headlineSmall),
         const SizedBox(height: 4),
-        Text('${dose.dosage} · ${dose.form.label}',
-            style: text.bodyMedium?.copyWith(color: AppColors.secondary)),
+        Text(
+          '${dose.dosage} · ${dose.form.label}',
+          style: text.bodyMedium?.copyWith(color: AppColors.secondary),
+        ),
         const SizedBox(height: 16),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                  'Scheduled: ${dose.scheduledDate == null ? '' : '${formatShortDate(dose.scheduledDate!)} · '}'
-                  '${formatHhmm(dose.time)}',
-                  style: text.titleMedium),
+                'Scheduled: ${dose.scheduledDate == null ? '' : '${formatShortDate(dose.scheduledDate!)} · '}'
+                '${formatHhmm(dose.time)}',
+                style: text.titleMedium,
+              ),
               const SizedBox(height: 8),
               DoseStatusChip(status: dose.status),
               if (dose.recordedAt != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                    'Recorded ${formatDateTime(dose.recordedAt!.toLocal())}'),
+                Text('Recorded ${formatDateTime(dose.recordedAt!.toLocal())}'),
               ],
               if (open && dose.snoozedUntil != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                    'Snoozed until ${formatDateTime(dose.snoozedUntil!.toLocal())}'),
+                  'Snoozed until ${formatDateTime(dose.snoozedUntil!.toLocal())}',
+                ),
               ],
               if (medicine?.instructions != null) ...[
                 const SizedBox(height: 12),
@@ -106,8 +115,10 @@ class _Body extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         if (!isToday)
-          const Text(HealthStrings.onlyTodayActions,
-              textAlign: TextAlign.center)
+          const Text(
+            HealthStrings.onlyTodayActions,
+            textAlign: TextAlign.center,
+          )
         else ...[
           if (dose.status != DoseStatus.taken)
             FilledButton.icon(
@@ -121,13 +132,17 @@ class _Body extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: due ? () => snoozeDose(context, ref, dose) : null,
               style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52)),
+                minimumSize: const Size.fromHeight(52),
+              ),
               icon: const Icon(Icons.snooze_rounded),
               label: const Text(HealthStrings.doseSnooze),
             ),
             if (!due)
-              Text(HealthStrings.snoozeWhenDue,
-                  textAlign: TextAlign.center, style: text.bodySmall),
+              Text(
+                HealthStrings.snoozeWhenDue,
+                textAlign: TextAlign.center,
+                style: text.bodySmall,
+              ),
           ],
           if (dose.status != DoseStatus.skipped) ...[
             const SizedBox(height: 8),

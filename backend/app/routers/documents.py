@@ -14,6 +14,10 @@ from app.deps import get_current_user
 from app.errors import AppError
 from app.health_logic import to_utc
 from app.models import Document, Medication, User
+from app.prescription_assist import extract_prescription_text
+from app.schemas_prescription_assist import PrescriptionMedicineSearchIn, PrescriptionOcrOut
+from app.medicine_reference.service import search_medicine_reference
+from app.medicine_reference.schemas import MedicineSearchOut
 from app.schemas_documents import (
     CATEGORIES,
     Category,
@@ -241,3 +245,52 @@ def delete_document(
     except OSError:
         log.error("Orphaned file left in document storage: %s", key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{document_id}/prescription-ocr", response_model=PrescriptionOcrOut)
+def prescription_ocr(
+    document_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: DocumentStorage = Depends(get_storage),
+) -> PrescriptionOcrOut:
+    """Extract text locally from an owned prescription; always require review."""
+    document = _owned(db, user, document_id)
+    if document.category != "prescription":
+        raise AppError(422, "not_a_prescription",
+                       "Only documents categorized as prescriptions can be processed.")
+    try:
+        data = storage.read(document.storage_key)
+    except FileNotFoundError:
+        raise AppError(404, "file_missing", "The stored file is missing.")
+    except OSError:
+        log.exception("Could not read a prescription document")
+        raise AppError(503, "storage_unavailable", "The file could not be read. Try again.")
+    extracted, method = extract_prescription_text(data, document.content_type)
+    return PrescriptionOcrOut(
+        document_id=str(document.id),
+        extraction_method=method,
+        status="review_required" if extracted else "no_text_found",
+        extracted_text=extracted,
+    )
+
+
+@router.post(
+    "/{document_id}/prescription-search",
+    response_model=MedicineSearchOut,
+)
+async def search_from_reviewed_prescription(
+    document_id: uuid.UUID,
+    payload: PrescriptionMedicineSearchIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MedicineSearchOut:
+    """Search only a medicine name explicitly reviewed and submitted by the user."""
+    document = _owned(db, user, document_id)
+    if document.category != "prescription":
+        raise AppError(422, "not_a_prescription",
+                       "Only documents categorized as prescriptions can be used here.")
+    from app.routers.medicine_reference import _enforce_search_rate_limit
+
+    _enforce_search_rate_limit(str(user.id))
+    return await search_medicine_reference(payload.medicine_name, limit=10)

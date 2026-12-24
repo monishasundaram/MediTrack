@@ -15,6 +15,7 @@ from app.routers import (
     documents,
     family,
     medications,
+    medicine_reference,
     notifications,
     stock,
     sync,
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(medications.router)
+    app.include_router(medicine_reference.router)
     app.include_router(appointments.router)
     app.include_router(notifications.router)
     app.include_router(dashboard.router)

@@ -19,17 +19,17 @@ class AuthException implements Exception {
 
   /// User-friendly message safe to show in the UI.
   String get message => switch (failure) {
-        AuthFailure.invalidCredentials => AppStrings.errInvalidCredentials,
-        AuthFailure.emailAlreadyRegistered => AppStrings.errEmailTaken,
-        AuthFailure.invalidInput => AppStrings.errInvalidInput,
-        AuthFailure.invalidResetToken => AppStrings.errInvalidToken,
-        AuthFailure.expiredResetToken => AppStrings.errExpiredToken,
-        AuthFailure.tooManyRequests => AppStrings.errTooManyRequests,
-        AuthFailure.network => AppStrings.errNetwork,
-        AuthFailure.server => AppStrings.errServer,
-        AuthFailure.notConfigured => AppStrings.errNotConfigured,
-        AuthFailure.unknown => AppStrings.errUnknown,
-      };
+    AuthFailure.invalidCredentials => AppStrings.errInvalidCredentials,
+    AuthFailure.emailAlreadyRegistered => AppStrings.errEmailTaken,
+    AuthFailure.invalidInput => AppStrings.errInvalidInput,
+    AuthFailure.invalidResetToken => AppStrings.errInvalidToken,
+    AuthFailure.expiredResetToken => AppStrings.errExpiredToken,
+    AuthFailure.tooManyRequests => AppStrings.errTooManyRequests,
+    AuthFailure.network => AppStrings.errNetwork,
+    AuthFailure.server => AppStrings.errServer,
+    AuthFailure.notConfigured => AppStrings.errNotConfigured,
+    AuthFailure.unknown => AppStrings.errUnknown,
+  };
 
   @override
   String toString() => 'AuthException($failure)';

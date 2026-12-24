@@ -30,8 +30,7 @@ class ComingSoonScreen extends StatelessWidget {
             if (actionLabel != null) ...[
               const SizedBox(height: 24),
               FilledButton(
-                style: FilledButton.styleFrom(
-                    minimumSize: const Size(220, 52)),
+                style: FilledButton.styleFrom(minimumSize: const Size(220, 52)),
                 onPressed: onAction,
                 child: Text(actionLabel!),
               ),

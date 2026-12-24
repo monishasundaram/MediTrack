@@ -24,13 +24,15 @@ class FamilyRepository {
     required String email,
     required String role,
     required Map<String, dynamic> permissions,
-  }) =>
-      _api.post('/api/family/circles/$circleId/invitations', body: {
-        'email': email,
-        'role': role,
-        'permissions': permissions,
-        'expires_in_hours': 72,
-      });
+  }) => _api.post(
+    '/api/family/circles/$circleId/invitations',
+    body: {
+      'email': email,
+      'role': role,
+      'permissions': permissions,
+      'expires_in_hours': 72,
+    },
+  );
 
   Future<void> revokeInvitation(String circleId, String invitationId) async {
     await _api.post(
@@ -63,8 +65,7 @@ class FamilyRepository {
   Future<Map<String, dynamic>> createDependent(
     String circleId,
     Map<String, dynamic> data,
-  ) =>
-      _api.post('/api/family/circles/$circleId/dependents', body: data);
+  ) => _api.post('/api/family/circles/$circleId/dependents', body: data);
 
   Future<void> updateConsent(
     String circleId,
@@ -76,8 +77,11 @@ class FamilyRepository {
   Future<List<Map<String, dynamic>>> sharedMedications(String circleId) async =>
       _list(await _api.get('/api/family/circles/$circleId/shared/medications'));
 
-  Future<List<Map<String, dynamic>>> sharedAppointments(String circleId) async =>
-      _list(await _api.get('/api/family/circles/$circleId/shared/appointments'));
+  Future<List<Map<String, dynamic>>> sharedAppointments(
+    String circleId,
+  ) async => _list(
+    await _api.get('/api/family/circles/$circleId/shared/appointments'),
+  );
 
   Future<List<Map<String, dynamic>>> sharedAdherence(String circleId) async =>
       _list(await _api.get('/api/family/circles/$circleId/shared/adherence'));
@@ -86,7 +90,7 @@ class FamilyRepository {
       _list(await _api.get('/api/family/circles/$circleId/shared/documents'));
 
   static List<Map<String, dynamic>> _list(Map<String, dynamic> json) => [
-        for (final item in json['items'] is List ? json['items'] as List : const [])
-          Map<String, dynamic>.from(item as Map),
-      ];
+    for (final item in json['items'] is List ? json['items'] as List : const [])
+      Map<String, dynamic>.from(item as Map),
+  ];
 }

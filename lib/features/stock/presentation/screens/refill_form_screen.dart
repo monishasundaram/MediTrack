@@ -27,7 +27,9 @@ class RefillFormScreen extends ConsumerWidget {
     if (refillId == null) {
       body = _Form(medicineId: medicineId);
     } else {
-      body = ref.watch(refillsProvider(medicineId)).when(
+      body = ref
+          .watch(refillsProvider(medicineId))
+          .when(
             skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ErrorRetryView(
@@ -46,8 +48,9 @@ class RefillFormScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(
-            refillId == null ? HealthStrings.addRefill : HealthStrings.editRefill,
-            style: Theme.of(context).textTheme.headlineSmall),
+          refillId == null ? HealthStrings.addRefill : HealthStrings.editRefill,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(child: body),
     );
@@ -73,8 +76,9 @@ class _FormState extends ConsumerState<_Form> {
   void initState() {
     super.initState();
     final r = widget.refill;
-    _quantity =
-        TextEditingController(text: r == null ? '' : formatQty(r.quantity));
+    _quantity = TextEditingController(
+      text: r == null ? '' : formatQty(r.quantity),
+    );
     _notes = TextEditingController(text: r?.notes ?? '');
     _date = r?.date ?? DateUtils.dateOnly(DateTime.now());
     Future.microtask(() {
@@ -105,7 +109,9 @@ class _FormState extends ConsumerState<_Form> {
     FocusScope.of(context).unfocus();
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await ref.read(stockActionsProvider.notifier).saveRefill(
+    final ok = await ref
+        .read(stockActionsProvider.notifier)
+        .saveRefill(
           widget.medicineId,
           refillId: widget.refill?.id,
           quantity: parseQty(_quantity.text)!,
@@ -114,7 +120,8 @@ class _FormState extends ConsumerState<_Form> {
         );
     if (!ok || !mounted) return;
     messenger.showSnackBar(
-        const SnackBar(content: Text(HealthStrings.refillSaved)));
+      const SnackBar(content: Text(HealthStrings.refillSaved)),
+    );
     router.pop();
   }
 
@@ -125,7 +132,9 @@ class _FormState extends ConsumerState<_Form> {
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
-        padding: AppSpacing.screenPadding.add(const EdgeInsets.only(top: 8, bottom: 32)),
+        padding: AppSpacing.screenPadding.add(
+          const EdgeInsets.only(top: 8, bottom: 32),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -133,9 +142,11 @@ class _FormState extends ConsumerState<_Form> {
               controller: _quantity,
               hint: 'Quantity bought',
               icon: Icons.add_shopping_cart_rounded,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
               ],
               validator: (v) =>
                   (parseQty(v) ?? 0) > 0 ? null : 'Enter a number above 0.',
@@ -161,9 +172,10 @@ class _FormState extends ConsumerState<_Form> {
               const SizedBox(height: AppSpacing.md),
             ],
             AppButton(
-                label: HealthStrings.saveRefill,
-                isLoading: saving,
-                onPressed: _save),
+              label: HealthStrings.saveRefill,
+              isLoading: saving,
+              onPressed: _save,
+            ),
           ],
         ),
       ),

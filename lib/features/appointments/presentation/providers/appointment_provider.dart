@@ -17,30 +17,38 @@ final appointmentRepositoryProvider = Provider<AppointmentRepository>(
 
 /// The Appointments tab: the next few visits and how many there are.
 final appointmentOverviewProvider = FutureProvider.autoDispose<AppointmentPage>(
-  (ref) => ref.watch(appointmentRepositoryProvider).search(
-      const AppointmentFilter(view: AppointmentView.upcoming),
-      limit: 5),
+  (ref) => ref
+      .watch(appointmentRepositoryProvider)
+      .search(
+        const AppointmentFilter(view: AppointmentView.upcoming),
+        limit: 5,
+      ),
   retry: noRetry,
 );
 
 /// One page of a filtered list, so only what is scrolled to gets loaded.
 final appointmentPageProvider = FutureProvider.autoDispose
     .family<AppointmentPage, (AppointmentFilter, int)>(
-  (ref, key) => ref.watch(appointmentRepositoryProvider).search(key.$1,
-      offset: key.$2 * appointmentPageSize, limit: appointmentPageSize),
-  retry: noRetry,
-);
+      (ref, key) => ref
+          .watch(appointmentRepositoryProvider)
+          .search(
+            key.$1,
+            offset: key.$2 * appointmentPageSize,
+            limit: appointmentPageSize,
+          ),
+      retry: noRetry,
+    );
 
 final specialitiesProvider = FutureProvider.autoDispose<List<String>>(
   (ref) => ref.watch(appointmentRepositoryProvider).specialities(),
   retry: noRetry,
 );
 
-final appointmentDetailsProvider =
-    FutureProvider.autoDispose.family<Appointment, String>(
-  (ref, id) => ref.watch(appointmentRepositoryProvider).get(id),
-  retry: noRetry,
-);
+final appointmentDetailsProvider = FutureProvider.autoDispose
+    .family<Appointment, String>(
+      (ref, id) => ref.watch(appointmentRepositoryProvider).get(id),
+      retry: noRetry,
+    );
 
 class AppointmentActionState {
   const AppointmentActionState({this.isSaving = false, this.errorMessage});
@@ -50,7 +58,8 @@ class AppointmentActionState {
 
 final appointmentActionsProvider =
     NotifierProvider<AppointmentActions, AppointmentActionState>(
-        AppointmentActions.new);
+      AppointmentActions.new,
+    );
 
 /// All appointment writes: one at a time (no double submissions), old alarms
 /// removed at once, then every screen and the reminders are refreshed.
@@ -74,8 +83,10 @@ class AppointmentActions extends Notifier<AppointmentActionState> {
 
   Future<bool> delete(String id) => _run(() => _repo.delete(id), changed: id);
 
-  Future<bool> _run(Future<Object?> Function() operation,
-      {String? changed}) async {
+  Future<bool> _run(
+    Future<Object?> Function() operation, {
+    String? changed,
+  }) async {
     if (state.isSaving) return false;
     state = const AppointmentActionState(isSaving: true);
     try {

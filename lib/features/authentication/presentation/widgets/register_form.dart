@@ -45,7 +45,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
       _emailFocus,
       _phoneFocus,
       _passwordFocus,
-      _confirmFocus
+      _confirmFocus,
     ]) {
       f.dispose();
     }
@@ -58,7 +58,9 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
     if (ref.read(authControllerProvider).isLoading) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    await ref.read(authControllerProvider.notifier).register(
+    await ref
+        .read(authControllerProvider.notifier)
+        .register(
           fullName: _name.text.trim(),
           email: _email.text.trim(),
           phone: Validators.normalizePhone(_phone.text),
@@ -69,8 +71,9 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
   void _openLegal(String document) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-          content: Text('$document: ${AppStrings.legalComingSoon}')));
+      ..showSnackBar(
+        SnackBar(content: Text('$document: ${AppStrings.legalComingSoon}')),
+      );
   }
 
   @override
@@ -168,10 +171,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
               onFieldSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: AppSpacing.md),
-            TermsCheckbox(
-              enabled: !auth.isLoading,
-              onOpenLegal: _openLegal,
-            ),
+            TermsCheckbox(enabled: !auth.isLoading, onOpenLegal: _openLegal),
             const SizedBox(height: AppSpacing.md),
             if (auth.errorMessage != null) ...[
               AuthErrorBanner(message: auth.errorMessage!),

@@ -14,7 +14,11 @@ import '../providers/notification_provider.dart';
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
-  Future<void> _run(BuildContext context, WidgetRef ref, Future<void> Function() action) async {
+  Future<void> _run(
+    BuildContext context,
+    WidgetRef ref,
+    Future<void> Function() action,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await action();
@@ -33,8 +37,10 @@ class NotificationsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.notifications,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.notifications,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         actions: [
           if (unread > 0)
             TextButton(
@@ -68,7 +74,11 @@ class NotificationsScreen extends ConsumerWidget {
                       item: f.items[i],
                       onTap: () {
                         if (!f.items[i].isRead) {
-                          _run(context, ref, () => repo.markRead(f.items[i].id));
+                          _run(
+                            context,
+                            ref,
+                            () => repo.markRead(f.items[i].id),
+                          );
                         }
                       },
                     ),
@@ -91,27 +101,35 @@ class _NotificationTile extends StatelessWidget {
     final icon = item.kind == 'low_stock'
         ? Icons.warning_amber_rounded
         : item.kind == 'appointment'
-            ? Icons.event_rounded
-            : Icons.notifications_rounded;
+        ? Icons.event_rounded
+        : Icons.notifications_rounded;
     return AppCard(
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: item.isRead ? AppColors.secondary : AppColors.primary),
+          Icon(
+            icon,
+            color: item.isRead ? AppColors.secondary : AppColors.primary,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.title,
-                    style: text.titleMedium?.copyWith(
-                        fontWeight: item.isRead ? FontWeight.w400 : FontWeight.w700)),
+                Text(
+                  item.title,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: item.isRead ? FontWeight.w400 : FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(item.body, style: text.bodySmall),
                 const SizedBox(height: 4),
-                Text(formatDateTime(item.createdAt),
-                    style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                Text(
+                  formatDateTime(item.createdAt),
+                  style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                ),
               ],
             ),
           ),
@@ -121,7 +139,9 @@ class _NotificationTile extends StatelessWidget {
               width: 10,
               height: 10,
               decoration: const BoxDecoration(
-                  color: AppColors.primary, shape: BoxShape.circle),
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
             ),
         ],
       ),

@@ -28,8 +28,10 @@ class ScheduleScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.todaysSchedule,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.todaysSchedule,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         actions: [
           IconButton(
             tooltip: HealthStrings.history,
@@ -67,8 +69,10 @@ class ScheduleScreen extends ConsumerWidget {
                   : [
                       const ReminderPermissionBanner(),
                       for (final p in _periods.entries)
-                        ..._group(p.value,
-                            list.where((d) => d.period == p.key).toList()),
+                        ..._group(
+                          p.value,
+                          list.where((d) => d.period == p.key).toList(),
+                        ),
                       const TrackingNotice(),
                     ],
             ),
@@ -79,11 +83,11 @@ class ScheduleScreen extends ConsumerWidget {
   }
 
   List<Widget> _group(String title, List<DoseItem> doses) => [
-        if (doses.isNotEmpty) SectionHeader(title),
-        for (final d in doses)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: DoseTile(dose: d),
-          ),
-      ];
+    if (doses.isNotEmpty) SectionHeader(title),
+    for (final d in doses)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: DoseTile(dose: d),
+      ),
+  ];
 }

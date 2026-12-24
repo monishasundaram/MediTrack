@@ -17,10 +17,13 @@ enum ReminderPermission {
 abstract interface class ReminderScheduler {
   /// Sets up the plugin and reports taps, including the tap that started the app.
   Future<void> start(void Function(String? payload) onTap);
+
   /// Makes the pending alarms equal [reminders], except that alarms of a kind
   /// in [keep] are never removed.
-  Future<void> replaceAll(List<Reminder> reminders,
-      {Set<ReminderKind> keep = const {}});
+  Future<void> replaceAll(
+    List<Reminder> reminders, {
+    Set<ReminderKind> keep = const {},
+  });
   Future<void> cancel(int id);
   Future<void> cancelAll();
   Future<ReminderPermission> permission();
@@ -37,7 +40,8 @@ class LocalReminderScheduler implements ReminderScheduler {
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+        AndroidFlutterLocalNotificationsPlugin
+      >();
 
   /// Initialises once; a failed attempt can be retried.
   Future<void> _init() async {
@@ -66,14 +70,19 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders,
-      {Set<ReminderKind> keep = const {}}) async {
+  Future<void> replaceAll(
+    List<Reminder> reminders, {
+    Set<ReminderKind> keep = const {},
+  }) async {
     if (!_supported) return;
     await _init();
     final wanted = {for (final r in reminders) r.id};
     final pending = await _plugin.pendingNotificationRequests();
     for (final id in staleReminderIds(
-        [for (final p in pending) (p.id, p.payload)], wanted, keep)) {
+      [for (final p in pending) (p.id, p.payload)],
+      wanted,
+      keep,
+    )) {
       await _plugin.cancel(id: id);
     }
     final exact = await _android?.canScheduleExactNotifications() ?? false;
@@ -149,5 +158,6 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 }
 
-final reminderSchedulerProvider =
-    Provider<ReminderScheduler>((_) => LocalReminderScheduler());
+final reminderSchedulerProvider = Provider<ReminderScheduler>(
+  (_) => LocalReminderScheduler(),
+);

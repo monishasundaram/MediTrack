@@ -28,7 +28,11 @@ class MedicineDetailsScreen extends ConsumerWidget {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, Medication m) async {
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    Medication m,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -36,12 +40,15 @@ class MedicineDetailsScreen extends ConsumerWidget {
         content: const Text(HealthStrings.deleteMedicineBody),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(HealthStrings.cancel)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(HealthStrings.cancel),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(HealthStrings.delete,
-                style: TextStyle(color: AppColors.error)),
+            child: const Text(
+              HealthStrings.delete,
+              style: TextStyle(color: AppColors.error),
+            ),
           ),
         ],
       ),
@@ -51,7 +58,9 @@ class MedicineDetailsScreen extends ConsumerWidget {
     final ok = await ref.read(medicationActionsProvider.notifier).delete(m.id);
     if (!context.mounted) return;
     if (!ok) return _showFailure(context, ref);
-    messenger.showSnackBar(const SnackBar(content: Text(HealthStrings.medicineDeleted)));
+    messenger.showSnackBar(
+      const SnackBar(content: Text(HealthStrings.medicineDeleted)),
+    );
     context.canPop() ? context.pop() : context.go(AppRoutes.medicines);
   }
 
@@ -63,11 +72,13 @@ class MedicineDetailsScreen extends ConsumerWidget {
         content: const Text(HealthStrings.pauseMedicineBody),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(HealthStrings.cancel)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(HealthStrings.cancel),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(HealthStrings.pause)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(HealthStrings.pause),
+          ),
         ],
       ),
     );
@@ -81,7 +92,8 @@ class MedicineDetailsScreen extends ConsumerWidget {
       router.canPop() ? router.pop() : router.go(AppRoutes.medicines);
       refresh(); // also cancels this medicine's reminders
       messenger.showSnackBar(
-          const SnackBar(content: Text(HealthStrings.medicinePaused)));
+        const SnackBar(content: Text(HealthStrings.medicinePaused)),
+      );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(describeApiError(e))));
     }
@@ -127,30 +139,52 @@ class MedicineDetailsScreen extends ConsumerWidget {
             children: [
               Text(m.name, style: text.headlineSmall),
               const SizedBox(height: 4),
-              Text('${m.dosage} · ${m.form.label}',
-                  style: text.bodyMedium?.copyWith(color: AppColors.secondary)),
+              Text(
+                '${m.dosage} · ${m.form.label}',
+                style: text.bodyMedium?.copyWith(color: AppColors.secondary),
+              ),
               const SizedBox(height: 20),
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Row(Icons.schedule_rounded, 'Daily times',
-                        m.times.map(formatHhmm).join(', ')),
-                    _Row(Icons.inventory_2_outlined, 'In stock',
-                        '${formatQty(m.stockQuantity)} ${m.stockUnit} '
-                            '(alert at ${formatQty(m.lowStockThreshold)})',
-                        highlight: m.isLowStock),
-                    _Row(Icons.event_outlined, 'Started', formatFullDate(m.startDate)),
+                    _Row(
+                      Icons.schedule_rounded,
+                      'Daily times',
+                      m.times.map(formatHhmm).join(', '),
+                    ),
+                    _Row(
+                      Icons.inventory_2_outlined,
+                      'In stock',
+                      '${formatQty(m.stockQuantity)} ${m.stockUnit} '
+                          '(alert at ${formatQty(m.lowStockThreshold)})',
+                      highlight: m.isLowStock,
+                    ),
+                    _Row(
+                      Icons.event_outlined,
+                      'Started',
+                      formatFullDate(m.startDate),
+                    ),
                     if (m.endDate != null)
-                      _Row(Icons.event_busy_outlined, 'Ends', formatFullDate(m.endDate!)),
+                      _Row(
+                        Icons.event_busy_outlined,
+                        'Ends',
+                        formatFullDate(m.endDate!),
+                      ),
                     if (m.instructions != null)
-                      _Row(Icons.notes_rounded, 'Instructions', m.instructions!),
+                      _Row(
+                        Icons.notes_rounded,
+                        'Instructions',
+                        m.instructions!,
+                      ),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: busy ? null : () => context.push(AppRoutes.editMedicinePath(m.id)),
+                onPressed: busy
+                    ? null
+                    : () => context.push(AppRoutes.editMedicinePath(m.id)),
                 icon: const Icon(Icons.edit_outlined),
                 label: const Text(HealthStrings.editMedicine),
               ),
@@ -197,17 +231,27 @@ class _Row extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: highlight ? AppColors.error : AppColors.secondary),
+          Icon(
+            icon,
+            size: 20,
+            color: highlight ? AppColors.error : AppColors.secondary,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: text.bodySmall?.copyWith(color: AppColors.secondary)),
-                Text(value,
-                    style: text.bodyMedium?.copyWith(
-                        color: highlight ? AppColors.error : AppColors.primary,
-                        fontWeight: FontWeight.w500)),
+                Text(
+                  label,
+                  style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                ),
+                Text(
+                  value,
+                  style: text.bodyMedium?.copyWith(
+                    color: highlight ? AppColors.error : AppColors.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),

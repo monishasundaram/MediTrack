@@ -21,11 +21,13 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text(HealthStrings.logoutConfirm),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(HealthStrings.cancel)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(HealthStrings.cancel),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(HealthStrings.logout)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(HealthStrings.logout),
+          ),
         ],
       ),
     );
@@ -64,14 +66,24 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Center(child: Text(p.fullName, style: text.headlineSmall, textAlign: TextAlign.center)),
+              Center(
+                child: Text(
+                  p.fullName,
+                  style: text.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
               const SizedBox(height: 24),
               AppCard(
                 child: Column(
                   children: [
                     _Info(Icons.mail_outline_rounded, 'Email', p.email),
                     _Info(Icons.phone_outlined, 'Phone', p.phone),
-                    _Info(Icons.calendar_today_outlined, 'Member since', formatFullDate(p.createdAt)),
+                    _Info(
+                      Icons.calendar_today_outlined,
+                      'Member since',
+                      formatFullDate(p.createdAt),
+                    ),
                   ],
                 ),
               ),
@@ -80,16 +92,46 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => context.push('/family'),
                 child: const Row(
                   children: [
-                    Icon(Icons.family_restroom_rounded, color: AppColors.secondary),
+                    Icon(
+                      Icons.family_restroom_rounded,
+                      color: AppColors.secondary,
+                    ),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Family & Caregivers',
-                              style: TextStyle(fontWeight: FontWeight.w600)),
+                          Text(
+                            'Family & Caregivers',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           SizedBox(height: 3),
-                          Text('Manage circles, invitations and sharing consent'),
+                          Text(
+                            'Manage circles, invitations and sharing consent',
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+              AppCard(
+                onTap: () => context.push('/offline-sync'),
+                child: const Row(
+                  children: [
+                    Icon(Icons.cloud_sync_outlined, color: AppColors.secondary),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Offline sync',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          SizedBox(height: 3),
+                          Text('Review and synchronize saved dose actions'),
                         ],
                       ),
                     ),
@@ -135,8 +177,14 @@ class _Info extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: text.bodySmall?.copyWith(color: AppColors.secondary)),
-                Text(value, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+                Text(
+                  label,
+                  style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                ),
+                Text(
+                  value,
+                  style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                ),
               ],
             ),
           ),

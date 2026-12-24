@@ -35,22 +35,31 @@ class AdherenceCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(HealthStrings.todaysProgress,
-                style: onPrimary?.copyWith(
-                    color: AppColors.accent, fontWeight: FontWeight.w600)),
+            Text(
+              HealthStrings.todaysProgress,
+              style: onPrimary?.copyWith(
+                color: AppColors.accent,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 6),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('${a.percent}%',
-                    style: text.headlineMedium
-                        ?.copyWith(color: AppColors.surface)),
+                Text(
+                  '${a.percent}%',
+                  style: text.headlineMedium?.copyWith(
+                    color: AppColors.surface,
+                  ),
+                ),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child:
-                        Text('${a.taken} of ${a.total} doses taken', style: onPrimary),
+                    child: Text(
+                      '${a.taken} of ${a.total} doses taken',
+                      style: onPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -74,8 +83,10 @@ class AdherenceCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(extras.join(' · '),
-                style: text.bodySmall?.copyWith(color: AppColors.accent)),
+            Text(
+              extras.join(' · '),
+              style: text.bodySmall?.copyWith(color: AppColors.accent),
+            ),
           ],
         ),
       ),
@@ -97,11 +108,14 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$count',
-              style: text.titleLarge?.copyWith(
-                  color: AppColors.surface, fontWeight: FontWeight.w600)),
-          Text(label,
-              style: text.bodySmall?.copyWith(color: AppColors.accent)),
+          Text(
+            '$count',
+            style: text.titleLarge?.copyWith(
+              color: AppColors.surface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(label, style: text.bodySmall?.copyWith(color: AppColors.accent)),
         ],
       ),
     );
@@ -129,23 +143,33 @@ class _EmptyProgress extends StatelessWidget {
                 color: AppColors.accent.withValues(alpha: 0.6),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.trending_up_rounded,
-                  color: AppColors.primary, size: 22),
+              child: const Icon(
+                Icons.trending_up_rounded,
+                color: AppColors.primary,
+                size: 22,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(HealthStrings.todaysProgress,
-                      style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                  Text(
+                    HealthStrings.todaysProgress,
+                    style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                  ),
                   const SizedBox(height: 2),
-                  Text(HealthStrings.nothingScheduled,
-                      style: text.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                    HealthStrings.nothingScheduled,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(HealthStrings.progressEmptyBody,
-                      style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                  Text(
+                    HealthStrings.progressEmptyBody,
+                    style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                  ),
                 ],
               ),
             ),

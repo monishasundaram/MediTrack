@@ -8,8 +8,11 @@ import '../providers/appointment_provider.dart';
 
 /// Returns the chosen filter, or nothing if dismissed.
 class AppointmentFilterSheet extends ConsumerStatefulWidget {
-  const AppointmentFilterSheet(
-      {super.key, required this.filter, required this.showStatus});
+  const AppointmentFilterSheet({
+    super.key,
+    required this.filter,
+    required this.showStatus,
+  });
   final AppointmentFilter filter;
   final bool showStatus;
 
@@ -30,8 +33,9 @@ class _SheetState extends ConsumerState<AppointmentFilterSheet> {
       context: context,
       firstDate: DateTime(now.year - 10),
       lastDate: DateTime(now.year + 10, 12, 31),
-      initialDateRange:
-          _from == null ? null : DateTimeRange(start: _from!, end: _to!),
+      initialDateRange: _from == null
+          ? null
+          : DateTimeRange(start: _from!, end: _to!),
     );
     if (picked != null) {
       setState(() {
@@ -41,8 +45,12 @@ class _SheetState extends ConsumerState<AppointmentFilterSheet> {
     }
   }
 
-  Widget _chips<T>(String title, List<(T, String)> options, T? selected,
-      void Function(T?) onChanged) {
+  Widget _chips<T>(
+    String title,
+    List<(T, String)> options,
+    T? selected,
+    void Function(T?) onChanged,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -57,7 +65,8 @@ class _SheetState extends ConsumerState<AppointmentFilterSheet> {
               ChoiceChip(
                 label: Text(label),
                 selected: selected == value,
-                onSelected: (on) => setState(() => onChanged(on ? value : null)),
+                onSelected: (on) =>
+                    setState(() => onChanged(on ? value : null)),
               ),
           ],
         ),
@@ -75,32 +84,39 @@ class _SheetState extends ConsumerState<AppointmentFilterSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(HealthStrings.filters,
-                style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              HealthStrings.filters,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             if (widget.showStatus)
               _chips<AppointmentStatus>(
-                  'Status',
-                  [for (final s in AppointmentStatus.values) (s, s.label)],
-                  _status,
-                  (v) => _status = v),
+                'Status',
+                [for (final s in AppointmentStatus.values) (s, s.label)],
+                _status,
+                (v) => _status = v,
+              ),
             _chips<AppointmentType>(
-                'Type',
-                [for (final t in AppointmentType.values) (t, t.label)],
-                _type,
-                (v) => _type = v),
+              'Type',
+              [for (final t in AppointmentType.values) (t, t.label)],
+              _type,
+              (v) => _type = v,
+            ),
             if (specialities.isNotEmpty)
               _chips<String>(
-                  'Speciality',
-                  [for (final s in specialities) (s, s)],
-                  _speciality,
-                  (v) => _speciality = v),
+                'Speciality',
+                [for (final s in specialities) (s, s)],
+                _speciality,
+                (v) => _speciality = v,
+              ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: _pickRange,
               icon: const Icon(Icons.date_range_rounded),
-              label: Text(_from == null
-                  ? 'Any date'
-                  : '${formatFullDate(_from!)} – ${formatFullDate(_to!)}'),
+              label: Text(
+                _from == null
+                    ? 'Any date'
+                    : '${formatFullDate(_from!)} – ${formatFullDate(_to!)}',
+              ),
             ),
             const SizedBox(height: 16),
             FilledButton(

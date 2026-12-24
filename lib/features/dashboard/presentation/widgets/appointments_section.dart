@@ -9,8 +9,11 @@ import '../../../appointments/domain/appointment.dart';
 import '../../../appointments/presentation/widgets/appointment_tile.dart';
 
 class AppointmentsSection extends StatelessWidget {
-  const AppointmentsSection(
-      {super.key, required this.appointments, this.total = 0});
+  const AppointmentsSection({
+    super.key,
+    required this.appointments,
+    this.total = 0,
+  });
   final List<Appointment> appointments;
   final int total; // all upcoming, not only those shown
 
@@ -27,8 +30,10 @@ class AppointmentsSection extends StatelessWidget {
         if (total > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(HealthStrings.upcomingCount(total),
-                style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              HealthStrings.upcomingCount(total),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         if (appointments.isEmpty)
           AppCard(

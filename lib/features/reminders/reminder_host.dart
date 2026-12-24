@@ -34,10 +34,7 @@ class _ReminderHostState extends ConsumerState<ReminderHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ref
-        .read(reminderSchedulerProvider)
-        .start(_onTap)
-        .catchError((Object _) {});
+    ref.read(reminderSchedulerProvider).start(_onTap).catchError((Object _) {});
     ref.listenManual<AuthState>(
       authControllerProvider,
       _onAuth,

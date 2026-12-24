@@ -4,7 +4,11 @@ import '../constants/health_strings.dart';
 import '../theme/app_colors.dart';
 
 class ErrorRetryView extends StatelessWidget {
-  const ErrorRetryView({super.key, required this.message, required this.onRetry});
+  const ErrorRetryView({
+    super.key,
+    required this.message,
+    required this.onRetry,
+  });
   final String message;
   final VoidCallback onRetry;
 
@@ -16,11 +20,17 @@ class ErrorRetryView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.secondary),
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 48,
+              color: AppColors.secondary,
+            ),
             const SizedBox(height: 16),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
             const SizedBox(height: 20),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
@@ -68,14 +78,18 @@ class EmptyStateView extends StatelessWidget {
           child: Icon(icon, color: AppColors.primary, size: compact ? 26 : 34),
         ),
         const SizedBox(height: 14),
-        Text(title,
-            textAlign: TextAlign.center,
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
         if (message != null) ...[
           const SizedBox(height: 6),
-          Text(message!,
-              textAlign: TextAlign.center,
-              style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+          Text(
+            message!,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: AppColors.secondary),
+          ),
         ],
         if (actionLabel != null) ...[
           const SizedBox(height: 16),
@@ -88,8 +102,13 @@ class EmptyStateView extends StatelessWidget {
       ],
     );
     return compact
-        ? Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: content)
-        : Center(child: Padding(padding: const EdgeInsets.all(32), child: content));
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: content,
+          )
+        : Center(
+            child: Padding(padding: const EdgeInsets.all(32), child: content),
+          );
   }
 }
 
@@ -108,11 +127,11 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600)),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
           ),
           if (actionLabel != null)

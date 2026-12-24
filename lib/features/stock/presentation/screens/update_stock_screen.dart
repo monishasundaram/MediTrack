@@ -28,8 +28,10 @@ class UpdateStockScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.refill,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.refill,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: detail.when(
@@ -98,8 +100,10 @@ class _FormState extends ConsumerState<_Form> {
           : TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])),
     );
     if (picked != null) {
-      setState(() => _reminderTime =
-          '${twoDigits(picked.hour)}:${twoDigits(picked.minute)}');
+      setState(
+        () => _reminderTime =
+            '${twoDigits(picked.hour)}:${twoDigits(picked.minute)}',
+      );
     }
   }
 
@@ -121,10 +125,12 @@ class _FormState extends ConsumerState<_Form> {
       unitsPerDose: perDose == _original.unitsPerDose ? null : perDose,
       threshold: threshold == _original.threshold ? null : threshold,
       unit: _unit == _original.unit ? null : _unit,
-      reminderEnabled:
-          _reminderOn == _original.reminderEnabled ? null : _reminderOn,
-      reminderTime:
-          _reminderTime == _original.reminderTime ? null : _reminderTime,
+      reminderEnabled: _reminderOn == _original.reminderEnabled
+          ? null
+          : _reminderOn,
+      reminderTime: _reminderTime == _original.reminderTime
+          ? null
+          : _reminderTime,
       clearReminderTime:
           _reminderTime == null && _original.reminderTime != null,
     );
@@ -136,7 +142,8 @@ class _FormState extends ConsumerState<_Form> {
         .updateStock(_original.medicationId, change);
     if (!ok || !mounted) return;
     messenger.showSnackBar(
-        const SnackBar(content: Text(HealthStrings.stockUpdated)));
+      const SnackBar(content: Text(HealthStrings.stockUpdated)),
+    );
     router.pop();
   }
 
@@ -152,7 +159,9 @@ class _FormState extends ConsumerState<_Form> {
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
-        padding: AppSpacing.screenPadding.add(const EdgeInsets.only(top: 8, bottom: 32)),
+        padding: AppSpacing.screenPadding.add(
+          const EdgeInsets.only(top: 8, bottom: 32),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -188,7 +197,9 @@ class _FormState extends ConsumerState<_Form> {
                   ChoiceChip(
                     label: Text(u),
                     selected: _unit == u,
-                    onSelected: saving ? null : (_) => setState(() => _unit = u),
+                    onSelected: saving
+                        ? null
+                        : (_) => setState(() => _unit = u),
                   ),
               ],
             ),
@@ -235,9 +246,11 @@ class _FormState extends ConsumerState<_Form> {
                     child: OutlinedButton.icon(
                       onPressed: saving ? null : _pickTime,
                       icon: const Icon(Icons.schedule_rounded),
-                      label: Text(_reminderTime == null
-                          ? 'Choose alert time'
-                          : 'Alert at ${formatHhmm(_reminderTime!)}'),
+                      label: Text(
+                        _reminderTime == null
+                            ? 'Choose alert time'
+                            : 'Alert at ${formatHhmm(_reminderTime!)}',
+                      ),
                     ),
                   ),
                   if (_reminderTime != null)
@@ -253,11 +266,15 @@ class _FormState extends ConsumerState<_Form> {
               if (permission == ReminderPermission.denied)
                 TextButton(
                   onPressed: () async {
-                    await ref.read(reminderSchedulerProvider).requestPermission();
+                    await ref
+                        .read(reminderSchedulerProvider)
+                        .requestPermission();
                     ref.invalidate(reminderPermissionProvider);
                   },
-                  child: const Text(HealthStrings.allowNotifications,
-                      style: TextStyle(color: AppColors.error)),
+                  child: const Text(
+                    HealthStrings.allowNotifications,
+                    style: TextStyle(color: AppColors.error),
+                  ),
                 ),
             ],
             const SizedBox(height: AppSpacing.lg),
@@ -266,9 +283,10 @@ class _FormState extends ConsumerState<_Form> {
               const SizedBox(height: AppSpacing.md),
             ],
             AppButton(
-                label: HealthStrings.saveChanges,
-                isLoading: saving,
-                onPressed: _save),
+              label: HealthStrings.saveChanges,
+              isLoading: saving,
+              onPressed: _save,
+            ),
           ],
         ),
       ),

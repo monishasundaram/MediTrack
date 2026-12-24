@@ -54,4 +54,5 @@ final healthDataRefresherProvider = Provider<void Function()>((ref) {
 });
 
 /// Call after anything that changes medical data.
-void refreshHealthData(WidgetRef ref) => ref.read(healthDataRefresherProvider)();
+void refreshHealthData(WidgetRef ref) =>
+    ref.read(healthDataRefresherProvider)();

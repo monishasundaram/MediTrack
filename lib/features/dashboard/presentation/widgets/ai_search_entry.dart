@@ -26,14 +26,15 @@ class AiSearchEntry extends StatelessWidget {
             Expanded(
               child: Text(
                 HealthStrings.searchHint,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
+                style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.secondary),
               ),
             ),
-            const Icon(Icons.auto_awesome_rounded,
-                size: 20, color: AppColors.secondary),
+            const Icon(
+              Icons.auto_awesome_rounded,
+              size: 20,
+              color: AppColors.secondary,
+            ),
           ],
         ),
       ),

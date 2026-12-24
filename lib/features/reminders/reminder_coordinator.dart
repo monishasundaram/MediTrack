@@ -30,35 +30,43 @@ class ReminderCoordinator {
       });
 
   Future<void> sync() => _queue(() async {
-        // Each source is loaded on its own. One that fails keeps the alarms
-        // already on the phone instead of losing them.
-        final keep = <ReminderKind>{};
-        Future<List<Reminder>> source(
-            ReminderKind kind, Future<List<Reminder>> Function() load) async {
-          try {
-            return await load();
-          } catch (e) {
-            keep.add(kind);
-            debugPrint('Reminders kept (${kind.name}): ${e.runtimeType}');
-            return const [];
-          }
-        }
+    // Each source is loaded on its own. One that fails keeps the alarms
+    // already on the phone instead of losing them.
+    final keep = <ReminderKind>{};
+    Future<List<Reminder>> source(
+      ReminderKind kind,
+      Future<List<Reminder>> Function() load,
+    ) async {
+      try {
+        return await load();
+      } catch (e) {
+        keep.add(kind);
+        debugPrint('Reminders kept (${kind.name}): ${e.runtimeType}');
+        return const [];
+      }
+    }
 
-        final doses = await source(
-            ReminderKind.dose,
-            () async => planReminders(
-                await _ref.read(doseRepositoryProvider).upcoming(hours: 336),
-                DateTime.now()));
-        final refills = await source(ReminderKind.refill, _refillReminders);
-        final visits = await source(
-            ReminderKind.appointment,
-            () async => planAppointmentReminders(
-                await _ref.read(appointmentRepositoryProvider).upcoming(),
-                DateTime.now()));
-        await _ref
-            .read(reminderSchedulerProvider)
-            .replaceAll([...doses, ...refills, ...visits], keep: keep);
-      });
+    final doses = await source(
+      ReminderKind.dose,
+      () async => planReminders(
+        await _ref.read(doseRepositoryProvider).upcoming(hours: 336),
+        DateTime.now(),
+      ),
+    );
+    final refills = await source(ReminderKind.refill, _refillReminders);
+    final visits = await source(
+      ReminderKind.appointment,
+      () async => planAppointmentReminders(
+        await _ref.read(appointmentRepositoryProvider).upcoming(),
+        DateTime.now(),
+      ),
+    );
+    await _ref.read(reminderSchedulerProvider).replaceAll([
+      ...doses,
+      ...refills,
+      ...visits,
+    ], keep: keep);
+  });
 
   /// Without notification permission nothing is requested from the server, so
   /// the once-per-episode refill alert is not used up.
@@ -74,32 +82,32 @@ class ReminderCoordinator {
 
   /// Removes every alarm of one appointment at once.
   Future<void> cancelAppointment(String id) => _queue(() async {
-        final scheduler = _ref.read(reminderSchedulerProvider);
-        for (final minutes in reminderChoices.keys) {
-          await scheduler.cancel(appointmentReminderId(id, minutes));
-        }
-      });
+    final scheduler = _ref.read(reminderSchedulerProvider);
+    for (final minutes in reminderChoices.keys) {
+      await scheduler.cancel(appointmentReminderId(id, minutes));
+    }
+  });
 
   /// Removes the alarm (and any shown notification) of one dose.
-  Future<void> cancelDose(String scheduleId, DateTime day) => _queue(() => _ref
-      .read(reminderSchedulerProvider)
-      .cancel(reminderId(scheduleId, isoDate(day))));
+  Future<void> cancelDose(String scheduleId, DateTime day) => _queue(
+    () => _ref
+        .read(reminderSchedulerProvider)
+        .cancel(reminderId(scheduleId, isoDate(day))),
+  );
 
   Future<void> cancelAll() =>
       _queue(() => _ref.read(reminderSchedulerProvider).cancelAll());
 }
 
-final reminderCoordinatorProvider =
-    Provider<ReminderCoordinator>(ReminderCoordinator.new);
+final reminderCoordinatorProvider = Provider<ReminderCoordinator>(
+  ReminderCoordinator.new,
+);
 
 final reminderPermissionProvider =
-    FutureProvider.autoDispose<ReminderPermission>(
-  (ref) async {
-    try {
-      return await ref.watch(reminderSchedulerProvider).permission();
-    } catch (_) {
-      return ReminderPermission.unsupported;
-    }
-  },
-  retry: noRetry,
-);
+    FutureProvider.autoDispose<ReminderPermission>((ref) async {
+      try {
+        return await ref.watch(reminderSchedulerProvider).permission();
+      } catch (_) {
+        return ReminderPermission.unsupported;
+      }
+    }, retry: noRetry);

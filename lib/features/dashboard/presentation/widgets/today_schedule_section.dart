@@ -66,27 +66,40 @@ class DoseTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return AppCard(
       padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-      onTap: () => context.push(dose.scheduledDate == null
-          ? AppRoutes.medicineDetailsPath(dose.medicationId)
-          : AppRoutes.doseDetailsPath(dose.scheduleId, isoDate(dose.scheduledDate!))),
+      onTap: () => context.push(
+        dose.scheduledDate == null
+            ? AppRoutes.medicineDetailsPath(dose.medicationId)
+            : AppRoutes.doseDetailsPath(
+                dose.scheduleId,
+                isoDate(dose.scheduledDate!),
+              ),
+      ),
       child: Row(
         children: [
           SizedBox(
             width: 64,
-            child: Text(formatHhmm(dose.time),
-                style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            child: Text(
+              formatHhmm(dose.time),
+              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(dose.medicationName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  dose.medicationName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(dose.dosage,
-                    style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                Text(
+                  dose.dosage,
+                  style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                ),
               ],
             ),
           ),
@@ -105,10 +118,26 @@ class DoseStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, icon, color) = switch (status) {
-      DoseStatus.taken => ('Taken', Icons.check_circle_rounded, AppColors.primary),
-      DoseStatus.pending => ('Upcoming', Icons.schedule_rounded, AppColors.secondary),
-      DoseStatus.missed => ('Missed', Icons.error_outline_rounded, AppColors.error),
-      DoseStatus.skipped => ('Skipped', Icons.skip_next_rounded, AppColors.secondary),
+      DoseStatus.taken => (
+        'Taken',
+        Icons.check_circle_rounded,
+        AppColors.primary,
+      ),
+      DoseStatus.pending => (
+        'Upcoming',
+        Icons.schedule_rounded,
+        AppColors.secondary,
+      ),
+      DoseStatus.missed => (
+        'Missed',
+        Icons.error_outline_rounded,
+        AppColors.error,
+      ),
+      DoseStatus.skipped => (
+        'Skipped',
+        Icons.skip_next_rounded,
+        AppColors.secondary,
+      ),
     };
     return Semantics(
       label: 'Status: $label',
@@ -118,11 +147,11 @@ class DoseStatusChip extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 4),
-          Text(label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: color, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: color, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );

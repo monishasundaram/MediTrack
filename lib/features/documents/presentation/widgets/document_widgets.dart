@@ -30,24 +30,25 @@ class DocumentTile extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-              d.isPdf
-                  ? Icons.picture_as_pdf_outlined
-                  : Icons.image_outlined,
-              color: AppColors.primary,
-              semanticLabel: d.isPdf ? 'PDF' : 'Image'),
+            d.isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+            color: AppColors.primary,
+            semanticLabel: d.isPdf ? 'PDF' : 'Image',
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium),
                 Text(
-                    '${d.category.label} · ${formatFullDate(d.uploadedAt.toLocal())}',
-                    style: text.bodySmall
-                        ?.copyWith(color: AppColors.secondary)),
+                  d.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium,
+                ),
+                Text(
+                  '${d.category.label} · ${formatFullDate(d.uploadedAt.toLocal())}',
+                  style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                ),
               ],
             ),
           ),
@@ -88,7 +89,8 @@ class _DocumentContentState extends State<DocumentContent> {
     _pdf = widget.isPdf
         // A copy: the PDF engine may take ownership of the buffer it is given.
         ? PdfControllerPinch(
-            document: PdfDocument.openData(Uint8List.fromList(widget.bytes)))
+            document: PdfDocument.openData(Uint8List.fromList(widget.bytes)),
+          )
         : null;
     if (previous != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
@@ -113,8 +115,7 @@ class _DocumentContentState extends State<DocumentContent> {
         child: Image.memory(
           widget.bytes,
           semanticLabel: 'Document image',
-          errorBuilder: (_, _, _) =>
-              const Text(HealthStrings.cannotPreview),
+          errorBuilder: (_, _, _) => const Text(HealthStrings.cannotPreview),
         ),
       ),
     );
@@ -153,8 +154,7 @@ class DocumentFields extends ConsumerWidget {
           maxLength: 120,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(hintText: 'Title'),
-          validator: (v) =>
-              (v ?? '').trim().isEmpty ? 'Enter a title' : null,
+          validator: (v) => (v ?? '').trim().isEmpty ? 'Enter a title' : null,
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -163,8 +163,7 @@ class DocumentFields extends ConsumerWidget {
           minLines: 2,
           maxLines: 4,
           textCapitalization: TextCapitalization.sentences,
-          decoration:
-              const InputDecoration(hintText: 'Description (optional)'),
+          decoration: const InputDecoration(hintText: 'Description (optional)'),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<DocumentCategory>(
@@ -181,18 +180,22 @@ class DocumentFields extends ConsumerWidget {
         DropdownButtonFormField<String?>(
           initialValue: medicationId,
           isExpanded: true,
-          decoration:
-              const InputDecoration(labelText: 'Linked medicine (optional)'),
+          decoration: const InputDecoration(
+            labelText: 'Linked medicine (optional)',
+          ),
           items: [
             const DropdownMenuItem<String?>(value: null, child: Text('None')),
             for (final m in medicines)
               DropdownMenuItem<String?>(
-                  value: m.id, child: Text('${m.name} · ${m.dosage}')),
+                value: m.id,
+                child: Text('${m.name} · ${m.dosage}'),
+              ),
             // Keeps a link to a paused (or still loading) medicine intact.
             if (medicationId != null && !linkedIsListed)
               DropdownMenuItem<String?>(
-                  value: medicationId,
-                  child: const Text('Current linked medicine')),
+                value: medicationId,
+                child: const Text('Current linked medicine'),
+              ),
           ],
           onChanged: onMedication,
         ),

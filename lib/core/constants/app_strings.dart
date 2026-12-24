@@ -74,7 +74,8 @@ abstract final class AppStrings {
   static const nameRequired = 'Please enter your full name.';
   static const nameInvalid = 'Please enter a valid name (letters only).';
   static const phoneRequired = 'Please enter your phone number.';
-  static const phoneInvalid = 'Please enter a valid phone number (10–15 digits).';
+  static const phoneInvalid =
+      'Please enter a valid phone number (10–15 digits).';
   static const passwordWeak =
       'Password needs 8+ characters, upper and lower case letters and a number.';
   static const confirmRequired = 'Please confirm your password.';

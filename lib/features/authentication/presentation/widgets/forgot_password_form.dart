@@ -13,8 +13,7 @@ class ForgotPasswordForm extends ConsumerStatefulWidget {
   const ForgotPasswordForm({super.key});
 
   @override
-  ConsumerState<ForgotPasswordForm> createState() =>
-      _ForgotPasswordFormState();
+  ConsumerState<ForgotPasswordForm> createState() => _ForgotPasswordFormState();
 }
 
 class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {

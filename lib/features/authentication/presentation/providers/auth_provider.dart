@@ -34,17 +34,18 @@ class AuthState {
     bool clearError = false,
     bool? profileSetupPending,
     bool? sessionExpired,
-  }) =>
-      AuthState(
-        status: status ?? this.status,
-        isLoading: isLoading ?? this.isLoading,
-        errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-        profileSetupPending: profileSetupPending ?? this.profileSetupPending,
-        sessionExpired: sessionExpired ?? this.sessionExpired,
-      );
+  }) => AuthState(
+    status: status ?? this.status,
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    profileSetupPending: profileSetupPending ?? this.profileSetupPending,
+    sessionExpired: sessionExpired ?? this.sessionExpired,
+  );
 }
 
-final sessionStorageProvider = Provider<SessionStorage>((_) => SessionStorage());
+final sessionStorageProvider = Provider<SessionStorage>(
+  (_) => SessionStorage(),
+);
 
 /// Swap this implementation (or override it in tests) to change backend.
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -54,8 +55,9 @@ final authRepositoryProvider = Provider<AuthRepository>(
   ),
 );
 
-final authControllerProvider =
-    NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authControllerProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);
 
 class AuthController extends Notifier<AuthState> {
   AuthRepository get _repo => ref.read(authRepositoryProvider);
@@ -85,15 +87,17 @@ class AuthController extends Notifier<AuthState> {
     try {
       await _repo.login(email: email, password: password);
       state = state.copyWith(
-          isLoading: false,
-          status: AuthStatus.authenticated,
-          sessionExpired: false);
+        isLoading: false,
+        status: AuthStatus.authenticated,
+        sessionExpired: false,
+      );
     } on AuthException catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
     } catch (_) {
       state = state.copyWith(
-          isLoading: false,
-          errorMessage: const AuthException(AuthFailure.unknown).message);
+        isLoading: false,
+        errorMessage: const AuthException(AuthFailure.unknown).message,
+      );
     }
   }
 
@@ -121,8 +125,9 @@ class AuthController extends Notifier<AuthState> {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
     } catch (_) {
       state = state.copyWith(
-          isLoading: false,
-          errorMessage: const AuthException(AuthFailure.unknown).message);
+        isLoading: false,
+        errorMessage: const AuthException(AuthFailure.unknown).message,
+      );
     }
   }
 

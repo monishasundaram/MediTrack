@@ -27,24 +27,35 @@ class MedicationTile extends StatelessWidget {
               color: AppColors.accent.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(Icons.medication_rounded, color: AppColors.primary),
+            child: const Icon(
+              Icons.medication_rounded,
+              color: AppColors.primary,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                Text('${m.dosage} · ${m.times.map(formatHhmm).join(', ')}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                Text(
+                  m.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '${m.dosage} · ${m.times.map(formatHhmm).join(', ')}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                ),
                 if (m.isLowStock)
                   Text(
-                    m.stockQuantity == 0 ? 'Out of stock' : 'Only ${formatQty(m.stockQuantity)} left',
+                    m.stockQuantity == 0
+                        ? 'Out of stock'
+                        : 'Only ${formatQty(m.stockQuantity)} left',
                     style: text.bodySmall?.copyWith(color: AppColors.error),
                   ),
               ],

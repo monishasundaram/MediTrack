@@ -21,8 +21,10 @@ class EditDocumentScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.editDocument,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.editDocument,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: document.when(
@@ -50,8 +52,9 @@ class _EditForm extends ConsumerStatefulWidget {
 class _EditFormState extends ConsumerState<_EditForm> {
   final _form = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.document.title);
-  late final _description =
-      TextEditingController(text: widget.document.description ?? '');
+  late final _description = TextEditingController(
+    text: widget.document.description ?? '',
+  );
   late var _category = widget.document.category;
   late String? _medicationId = widget.document.medicationId;
   bool _busy = false;
@@ -69,7 +72,9 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final messenger = ScaffoldMessenger.of(context);
     final description = _description.text.trim();
     try {
-      await ref.read(documentRepositoryProvider).update(
+      await ref
+          .read(documentRepositoryProvider)
+          .update(
             widget.document.id,
             DocumentDetails(
               title: _title.text.trim(),
@@ -83,7 +88,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
       ref.invalidate(documentSummaryProvider);
       ref.invalidate(documentsProvider);
       messenger.showSnackBar(
-          const SnackBar(content: Text(HealthStrings.documentUpdated)));
+        const SnackBar(content: Text(HealthStrings.documentUpdated)),
+      );
       context.canPop()
           ? context.pop()
           : context.go(AppRoutes.documentPath(widget.document.id));
@@ -96,28 +102,28 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
   @override
   Widget build(BuildContext context) => Form(
-        key: _form,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DocumentFields(
-                title: _title,
-                description: _description,
-                category: _category,
-                medicationId: _medicationId,
-                onCategory: (c) => setState(() => _category = c),
-                onMedication: (m) => setState(() => _medicationId = m),
-              ),
-              const SizedBox(height: 20),
-              AppButton(
-                label: HealthStrings.saveChanges,
-                isLoading: _busy,
-                onPressed: _save,
-              ),
-            ],
+    key: _form,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DocumentFields(
+            title: _title,
+            description: _description,
+            category: _category,
+            medicationId: _medicationId,
+            onCategory: (c) => setState(() => _category = c),
+            onMedication: (m) => setState(() => _medicationId = m),
           ),
-        ),
-      );
+          const SizedBox(height: 20),
+          AppButton(
+            label: HealthStrings.saveChanges,
+            isLoading: _busy,
+            onPressed: _save,
+          ),
+        ],
+      ),
+    ),
+  );
 }

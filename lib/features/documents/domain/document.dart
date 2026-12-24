@@ -15,9 +15,9 @@ enum DocumentCategory {
   final String label;
 
   static DocumentCategory parse(Object? v) => values.firstWhere(
-        (c) => c.wire == v,
-        orElse: () => DocumentCategory.other,
-      );
+    (c) => c.wire == v,
+    orElse: () => DocumentCategory.other,
+  );
 }
 
 class HealthDocument {
@@ -46,16 +46,16 @@ class HealthDocument {
   bool get isPdf => contentType == 'application/pdf';
 
   factory HealthDocument.fromJson(Map<String, dynamic> j) => HealthDocument(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        description: j['description'] as String?,
-        category: DocumentCategory.parse(j['category']),
-        fileName: j['file_name'] as String,
-        contentType: j['content_type'] as String,
-        fileSize: j['file_size'] as int,
-        medicationId: j['medication_id'] as String?,
-        uploadedAt: DateTime.parse(j['created_at'] as String),
-      );
+    id: j['id'] as String,
+    title: j['title'] as String,
+    description: j['description'] as String?,
+    category: DocumentCategory.parse(j['category']),
+    fileName: j['file_name'] as String,
+    contentType: j['content_type'] as String,
+    fileSize: j['file_size'] as int,
+    medicationId: j['medication_id'] as String?,
+    uploadedAt: DateTime.parse(j['created_at'] as String),
+  );
 }
 
 class DocumentPage {

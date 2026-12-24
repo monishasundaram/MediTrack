@@ -12,16 +12,14 @@ class TrackingNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(
-          HealthStrings.trackingNotice,
-          textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
-              ?.copyWith(color: AppColors.secondary),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Text(
+      HealthStrings.trackingNotice,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: AppColors.secondary),
+    ),
+  );
 }
 
 /// Shown only while reminders cannot work properly. Permission is asked when
@@ -49,8 +47,10 @@ class ReminderPermissionBanner extends ConsumerWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.notifications_off_outlined,
-                    color: AppColors.primary),
+                const Icon(
+                  Icons.notifications_off_outlined,
+                  color: AppColors.primary,
+                ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(message)),
               ],
@@ -65,8 +65,11 @@ class ReminderPermissionBanner extends ConsumerWidget {
                   try {
                     await scheduler.requestPermission();
                   } catch (_) {
-                    messenger.showSnackBar(const SnackBar(
-                        content: Text(HealthStrings.remindersSettingsHint)));
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(HealthStrings.remindersSettingsHint),
+                      ),
+                    );
                   }
                   if (context.mounted) {
                     ref.invalidate(reminderPermissionProvider);
@@ -95,8 +98,10 @@ Future<int?> pickSnoozeMinutes(BuildContext context) =>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(HealthStrings.snoozeTitle,
-                  style: Theme.of(ctx).textTheme.titleMedium),
+              Text(
+                HealthStrings.snoozeTitle,
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
               for (final m in const [5, 10, 15, 30, 60])
                 ListTile(
                   title: Text('$m minutes', textAlign: TextAlign.center),

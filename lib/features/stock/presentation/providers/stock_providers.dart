@@ -17,22 +17,22 @@ final stockOverviewProvider = FutureProvider.autoDispose<StockOverview>(
   retry: noRetry,
 );
 
-final stockDetailProvider =
-    FutureProvider.autoDispose.family<StockDetail, String>(
-  (ref, id) => ref.watch(stockRepositoryProvider).details(id),
-  retry: noRetry,
-);
+final stockDetailProvider = FutureProvider.autoDispose
+    .family<StockDetail, String>(
+      (ref, id) => ref.watch(stockRepositoryProvider).details(id),
+      retry: noRetry,
+    );
 
 final refillsProvider = FutureProvider.autoDispose.family<List<Refill>, String>(
   (ref, id) => ref.watch(stockRepositoryProvider).refills(id),
   retry: noRetry,
 );
 
-final stockHistoryProvider =
-    FutureProvider.autoDispose.family<List<StockEntry>, String>(
-  (ref, id) => ref.watch(stockRepositoryProvider).history(id),
-  retry: noRetry,
-);
+final stockHistoryProvider = FutureProvider.autoDispose
+    .family<List<StockEntry>, String>(
+      (ref, id) => ref.watch(stockRepositoryProvider).history(id),
+      retry: noRetry,
+    );
 
 class StockActionState {
   const StockActionState({this.isSaving = false, this.errorMessage});
@@ -40,8 +40,9 @@ class StockActionState {
   final String? errorMessage;
 }
 
-final stockActionsProvider =
-    NotifierProvider<StockActions, StockActionState>(StockActions.new);
+final stockActionsProvider = NotifierProvider<StockActions, StockActionState>(
+  StockActions.new,
+);
 
 /// All stock and refill writes: one request at a time (a double tap cannot
 /// record a refill twice), readable errors, and a refresh of every screen.
@@ -58,15 +59,23 @@ class StockActions extends Notifier<StockActionState> {
   Future<bool> updateStock(String id, StockChange change) =>
       _run(() => _repo.update(id, change));
 
-  Future<bool> saveRefill(String id,
-          {String? refillId,
-          required num quantity,
-          required DateTime date,
-          String? notes}) =>
-      _run(() => refillId == null
-          ? _repo.addRefill(id, quantity: quantity, date: date, notes: notes)
-          : _repo.editRefill(id, refillId,
-              quantity: quantity, date: date, notes: notes));
+  Future<bool> saveRefill(
+    String id, {
+    String? refillId,
+    required num quantity,
+    required DateTime date,
+    String? notes,
+  }) => _run(
+    () => refillId == null
+        ? _repo.addRefill(id, quantity: quantity, date: date, notes: notes)
+        : _repo.editRefill(
+            id,
+            refillId,
+            quantity: quantity,
+            date: date,
+            notes: notes,
+          ),
+  );
 
   Future<bool> deleteRefill(String id, String refillId) =>
       _run(() => _repo.deleteRefill(id, refillId));

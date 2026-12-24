@@ -24,8 +24,10 @@ class StockDetailsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.stockDetails,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.stockDetails,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: detail.when(
@@ -67,26 +69,35 @@ class _Content extends StatelessWidget {
             StockStatusBadge(item.status),
           ],
         ),
-        Text(item.dosage,
-            style: text.bodyMedium?.copyWith(color: AppColors.secondary)),
+        Text(
+          item.dosage,
+          style: text.bodyMedium?.copyWith(color: AppColors.secondary),
+        ),
         const SizedBox(height: 16),
         AppCard(
           child: Column(
             children: [
               StockInfoRow('Remaining', stockAmount(item)),
-              StockInfoRow('Total purchased',
-                  '${formatQty(detail.totalPurchased)} ${item.unit}'),
               StockInfoRow(
-                  'Per dose',
-                  item.deductsAutomatically
-                      ? '${formatQty(item.unitsPerDose)} ${item.unit}'
-                      : 'Updated by hand'),
+                'Total purchased',
+                '${formatQty(detail.totalPurchased)} ${item.unit}',
+              ),
+              StockInfoRow(
+                'Per dose',
+                item.deductsAutomatically
+                    ? '${formatQty(item.unitsPerDose)} ${item.unit}'
+                    : 'Updated by hand',
+              ),
               if (item.deductsAutomatically && item.dailyConsumption != null)
-                StockInfoRow('Daily use',
-                    '${formatQty(item.dailyConsumption!)} ${item.unit}'),
+                StockInfoRow(
+                  'Daily use',
+                  '${formatQty(item.dailyConsumption!)} ${item.unit}',
+                ),
               StockInfoRow('Estimated run-out', runOutText(item)),
-              StockInfoRow('Low-stock level',
-                  '${formatQty(item.threshold)} ${item.unit}'),
+              StockInfoRow(
+                'Low-stock level',
+                '${formatQty(item.threshold)} ${item.unit}',
+              ),
               StockInfoRow('Refill alert', _alertText(item)),
               if (updated != null)
                 StockInfoRow('Last updated', formatDateTime(updated)),

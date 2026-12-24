@@ -30,8 +30,8 @@ class DocumentPreviewScreen extends ConsumerWidget {
                 },
               )
             : d == null || data == null
-                ? const Center(child: CircularProgressIndicator())
-                : DocumentContent(bytes: data, isPdf: d.isPdf),
+            ? const Center(child: CircularProgressIndicator())
+            : DocumentContent(bytes: data, isPdf: d.isPdf),
       ),
     );
   }

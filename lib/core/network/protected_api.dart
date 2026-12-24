@@ -17,56 +17,64 @@ class ProtectedApi {
     required TokenReader readToken,
     required Future<void> Function() onUnauthorized,
     int Function()? utcOffsetMinutes,
-  })  : _api = api,
-        _readToken = readToken,
-        _onUnauthorized = onUnauthorized,
-        _utcOffset =
-            utcOffsetMinutes ?? (() => DateTime.now().timeZoneOffset.inMinutes);
+  }) : _api = api,
+       _readToken = readToken,
+       _onUnauthorized = onUnauthorized,
+       _utcOffset =
+           utcOffsetMinutes ?? (() => DateTime.now().timeZoneOffset.inMinutes);
 
   final ApiClient _api;
   final TokenReader _readToken;
   final Future<void> Function() _onUnauthorized;
   final int Function() _utcOffset;
 
-  Future<Map<String, dynamic>> get(String path,
-          {Map<String, dynamic>? query}) =>
-      _call('GET', path, query: query);
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic>? query,
+  }) => _call('GET', path, query: query);
 
-  Future<Map<String, dynamic>> post(String path,
-          {Map<String, dynamic>? body}) =>
-      _call('POST', path, body: body);
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Map<String, dynamic>? body,
+  }) => _call('POST', path, body: body);
 
-  Future<Map<String, dynamic>> put(String path,
-          {Map<String, dynamic>? body}) =>
+  Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) =>
       _call('PUT', path, body: body);
 
-  Future<Map<String, dynamic>> patch(String path,
-          {Map<String, dynamic>? body}) =>
-      _call('PATCH', path, body: body);
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? body,
+  }) => _call('PATCH', path, body: body);
 
   Future<Map<String, dynamic>> delete(String path) => _call('DELETE', path);
 
   /// [form] is a builder because a FormData can only be sent once.
-  Future<Map<String, dynamic>> postForm(String path, FormData Function() form) =>
-      _signedIn((token, query) =>
-          _api.sendForm(path, form(), query: query, bearerToken: token));
+  Future<Map<String, dynamic>> postForm(
+    String path,
+    FormData Function() form,
+  ) => _signedIn(
+    (token, query) =>
+        _api.sendForm(path, form(), query: query, bearerToken: token),
+  );
 
-  Future<Uint8List> getBytes(String path) => _signedIn((token, query) =>
-      _api.getBytes(path, query: query, bearerToken: token));
+  Future<Uint8List> getBytes(String path) => _signedIn(
+    (token, query) => _api.getBytes(path, query: query, bearerToken: token),
+  );
 
   Future<Map<String, dynamic>> _call(
     String method,
     String path, {
     Map<String, dynamic>? query,
     Map<String, dynamic>? body,
-  }) =>
-      _signedIn((token, base) => _api.send(
-            method,
-            path,
-            query: {...base, ...?query},
-            body: body,
-            bearerToken: token,
-          ));
+  }) => _signedIn(
+    (token, base) => _api.send(
+      method,
+      path,
+      query: {...base, ...?query},
+      body: body,
+      bearerToken: token,
+    ),
+  );
 
   Future<T> _signedIn<T>(
     Future<T> Function(String token, Map<String, dynamic> query) request,

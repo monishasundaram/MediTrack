@@ -14,10 +14,10 @@ class UserProfile {
   final DateTime createdAt;
 
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
-        id: j['id'] as String,
-        fullName: j['full_name'] as String,
-        email: j['email'] as String,
-        phone: j['phone'] as String,
-        createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
-      );
+    id: j['id'] as String,
+    fullName: j['full_name'] as String,
+    email: j['email'] as String,
+    phone: j['phone'] as String,
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+  );
 }

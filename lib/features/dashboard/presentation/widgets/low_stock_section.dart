@@ -30,47 +30,65 @@ class LowStockSection extends StatelessWidget {
         if (items.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(HealthStrings.runningLow(items.length),
-                style: text.bodySmall),
+            child: Text(
+              HealthStrings.runningLow(items.length),
+              style: text.bodySmall,
+            ),
           ),
         if (nearestRunOut != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-                'Next to run out: ${nearestRunOut!.name}, '
-                '${formatFullDate(nearestRunOut!.date)}',
-                style: text.bodySmall),
+              'Next to run out: ${nearestRunOut!.name}, '
+              '${formatFullDate(nearestRunOut!.date)}',
+              style: text.bodySmall,
+            ),
           ),
         for (final m in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: AppCard(
-              onTap: () => context.push(AppRoutes.medicineDetailsPath(m.medicationId)),
+              onTap: () =>
+                  context.push(AppRoutes.medicineDetailsPath(m.medicationId)),
               child: Row(
                 children: [
-                  const Icon(Icons.warning_amber_rounded, color: AppColors.error),
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: AppColors.error,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(m.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                        Text(
+                          m.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         Text(
                           m.stockQuantity == 0
                               ? 'Out of stock'
                               : 'Only ${formatQty(m.stockQuantity)} left',
-                          style: text.bodySmall?.copyWith(color: AppColors.error),
+                          style: text.bodySmall?.copyWith(
+                            color: AppColors.error,
+                          ),
                         ),
                         if (m.runOutDate != null)
-                          Text('Runs out ${formatFullDate(m.runOutDate!)}',
-                              style: text.bodySmall),
+                          Text(
+                            'Runs out ${formatFullDate(m.runOutDate!)}',
+                            style: text.bodySmall,
+                          ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.secondary),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.secondary,
+                  ),
                 ],
               ),
             ),

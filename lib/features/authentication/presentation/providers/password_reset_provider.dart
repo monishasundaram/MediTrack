@@ -25,7 +25,8 @@ class PasswordResetState {
 
 final passwordResetControllerProvider =
     NotifierProvider<PasswordResetController, PasswordResetState>(
-        PasswordResetController.new);
+      PasswordResetController.new,
+    );
 
 class PasswordResetController extends Notifier<PasswordResetState> {
   @override
@@ -47,7 +48,8 @@ class PasswordResetController extends Notifier<PasswordResetState> {
       state = PasswordResetState(errorMessage: e.message);
     } catch (_) {
       state = PasswordResetState(
-          errorMessage: const AuthException(AuthFailure.unknown).message);
+        errorMessage: const AuthException(AuthFailure.unknown).message,
+      );
     }
   }
 
@@ -63,14 +65,16 @@ class PasswordResetController extends Notifier<PasswordResetState> {
           .resetPassword(token: token, newPassword: newPassword);
       state = const PasswordResetState(passwordChanged: true);
     } on AuthException catch (e) {
-      final linkProblem = e.failure == AuthFailure.invalidResetToken ||
+      final linkProblem =
+          e.failure == AuthFailure.invalidResetToken ||
           e.failure == AuthFailure.expiredResetToken;
       state = linkProblem
           ? PasswordResetState(linkFailure: e.failure)
           : PasswordResetState(errorMessage: e.message);
     } catch (_) {
       state = PasswordResetState(
-          errorMessage: const AuthException(AuthFailure.unknown).message);
+        errorMessage: const AuthException(AuthFailure.unknown).message,
+      );
     }
   }
 }

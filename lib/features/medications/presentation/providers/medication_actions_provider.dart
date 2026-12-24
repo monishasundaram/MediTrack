@@ -13,7 +13,8 @@ class MedicationActionState {
 
 final medicationActionsProvider =
     NotifierProvider<MedicationActions, MedicationActionState>(
-        MedicationActions.new);
+      MedicationActions.new,
+    );
 
 /// All medicine WRITE operations (add / edit / stock / delete) go through here:
 ///  * one request at a time (blocks double-taps),

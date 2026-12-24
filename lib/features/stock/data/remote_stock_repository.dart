@@ -8,11 +8,12 @@ class RemoteStockRepository implements StockRepository {
   final ProtectedApi _api;
 
   static List<T> _items<T>(
-          Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) =>
-      [
-        for (final e in json['items'] as List)
-          parse(Map<String, dynamic>.from(e as Map)),
-      ];
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) parse,
+  ) => [
+    for (final e in json['items'] as List)
+      parse(Map<String, dynamic>.from(e as Map)),
+  ];
 
   @override
   Future<StockOverview> overview() async =>
@@ -29,31 +30,49 @@ class RemoteStockRepository implements StockRepository {
 
   @override
   Future<List<StockEntry>> history(String medicationId) async => _items(
-      await _api.get('/api/stock/$medicationId/history', query: {'limit': 200}),
-      StockEntry.fromJson);
+    await _api.get('/api/stock/$medicationId/history', query: {'limit': 200}),
+    StockEntry.fromJson,
+  );
 
   @override
   Future<List<Refill>> refills(String medicationId) async => _items(
-      await _api.get('/api/stock/$medicationId/refills'), Refill.fromJson);
+    await _api.get('/api/stock/$medicationId/refills'),
+    Refill.fromJson,
+  );
 
   @override
-  Future<void> addRefill(String medicationId,
-      {required num quantity, required DateTime date, String? notes}) async {
-    await _api.post('/api/stock/$medicationId/refills', body: {
-      'quantity': quantity,
-      'refill_date': isoDate(date),
-      'notes': notes,
-    });
+  Future<void> addRefill(
+    String medicationId, {
+    required num quantity,
+    required DateTime date,
+    String? notes,
+  }) async {
+    await _api.post(
+      '/api/stock/$medicationId/refills',
+      body: {
+        'quantity': quantity,
+        'refill_date': isoDate(date),
+        'notes': notes,
+      },
+    );
   }
 
   @override
-  Future<void> editRefill(String medicationId, String refillId,
-      {required num quantity, required DateTime date, String? notes}) async {
-    await _api.patch('/api/stock/$medicationId/refills/$refillId', body: {
-      'quantity': quantity,
-      'refill_date': isoDate(date),
-      'notes': notes,
-    });
+  Future<void> editRefill(
+    String medicationId,
+    String refillId, {
+    required num quantity,
+    required DateTime date,
+    String? notes,
+  }) async {
+    await _api.patch(
+      '/api/stock/$medicationId/refills/$refillId',
+      body: {
+        'quantity': quantity,
+        'refill_date': isoDate(date),
+        'notes': notes,
+      },
+    );
   }
 
   @override
@@ -62,6 +81,6 @@ class RemoteStockRepository implements StockRepository {
   }
 
   @override
-  Future<List<RefillAlert>> syncAlerts() async => _items(
-      await _api.post('/api/stock/alerts/sync'), RefillAlert.fromJson);
+  Future<List<RefillAlert>> syncAlerts() async =>
+      _items(await _api.post('/api/stock/alerts/sync'), RefillAlert.fromJson);
 }

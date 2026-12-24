@@ -5,7 +5,8 @@ import '../../../../core/utils/date_format.dart';
 import '../../../../core/utils/quantity.dart';
 import '../../domain/stock.dart';
 
-String stockAmount(StockItem item) => '${formatQty(item.quantity)} ${item.unit}';
+String stockAmount(StockItem item) =>
+    '${formatQty(item.quantity)} ${item.unit}';
 
 /// Plain words for the server's estimate; never a guess when there is none.
 String runOutText(StockItem item) {
@@ -15,8 +16,8 @@ String runOutText(StockItem item) {
     final when = days <= 0
         ? 'today'
         : days == 1
-            ? 'tomorrow'
-            : 'in $days days';
+        ? 'tomorrow'
+        : 'in $days days';
     return '${formatFullDate(date)} ($when)';
   }
   return switch (item.estimateStatus) {
@@ -45,11 +46,11 @@ class StockStatusBadge extends StatelessWidget {
             : AppColors.accent.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(status.label,
-          style: Theme.of(context)
-              .textTheme
-              .labelSmall
-              ?.copyWith(color: color, fontWeight: FontWeight.w600)),
+      child: Text(
+        status.label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w600),
+      ),
     );
   }
 }
@@ -69,15 +70,21 @@ class StockInfoRow extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: Text(label,
-                style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+            child: Text(
+              label,
+              style: text.bodySmall?.copyWith(color: AppColors.secondary),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
-            child: Text(value,
-                style: text.bodyMedium?.copyWith(
-                    color: AppColors.primary, fontWeight: FontWeight.w500)),
+            child: Text(
+              value,
+              style: text.bodyMedium?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
         ],
       ),

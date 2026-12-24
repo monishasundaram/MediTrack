@@ -43,8 +43,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     if (picked == null || !mounted) return;
     // The server accepts at most 92 days.
     if (picked.end.difference(picked.start).inDays > 91) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(HealthStrings.rangeTooLong)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(HealthStrings.rangeTooLong)));
       return;
     }
     setState(() => _span = (start: picked.start, end: picked.end));
@@ -80,7 +81,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     onPressed: _pick,
                     icon: const Icon(Icons.date_range_rounded),
                     label: Text(
-                        '${formatFullDate(_span.start)} – ${formatFullDate(_span.end)}'),
+                      '${formatFullDate(_span.start)} – ${formatFullDate(_span.end)}',
+                    ),
                   ),
                 ],
               ),
@@ -88,8 +90,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             Expanded(
               child: history.when(
                 skipLoadingOnReload: true,
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => ErrorRetryView(
                   message: describeApiError(e),
                   onRetry: () => ref.invalidate(doseHistoryProvider(_span)),
@@ -105,14 +106,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         itemCount: list.length,
                         itemBuilder: (_, i) {
                           final d = list[i];
-                          final newDay = i == 0 ||
+                          final newDay =
+                              i == 0 ||
                               list[i - 1].scheduledDate != d.scheduledDate;
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (newDay && d.scheduledDate != null)
-                                SectionHeader(
-                                    formatLongDate(d.scheduledDate!)),
+                                SectionHeader(formatLongDate(d.scheduledDate!)),
                               _HistoryTile(dose: d),
                             ],
                           );
@@ -142,7 +143,8 @@ class _HistoryTile extends StatelessWidget {
         onTap: day == null
             ? null
             : () => context.push(
-                AppRoutes.doseDetailsPath(dose.scheduleId, isoDate(day))),
+                AppRoutes.doseDetailsPath(dose.scheduleId, isoDate(day)),
+              ),
         child: Row(
           children: [
             Expanded(
@@ -151,10 +153,10 @@ class _HistoryTile extends StatelessWidget {
                 children: [
                   Text(dose.medicationName, style: text.titleMedium),
                   Text(
-                      '${dose.dosage} · ${formatHhmm(dose.time)}'
-                      '${at == null ? '' : ' · recorded ${formatClock(at.hour, at.minute)}'}',
-                      style: text.bodySmall
-                          ?.copyWith(color: AppColors.secondary)),
+                    '${dose.dosage} · ${formatHhmm(dose.time)}'
+                    '${at == null ? '' : ' · recorded ${formatClock(at.hour, at.minute)}'}',
+                    style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                  ),
                 ],
               ),
             ),

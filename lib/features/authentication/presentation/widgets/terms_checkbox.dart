@@ -58,7 +58,9 @@ class _TermsCheckboxState extends State<TermsCheckbox> {
                     value: field.value ?? false,
                     activeColor: AppColors.primary,
                     side: const BorderSide(
-                        color: AppColors.secondary, width: 1.5),
+                      color: AppColors.secondary,
+                      width: 1.5,
+                    ),
                     onChanged: widget.enabled
                         ? (v) => field.didChange(v ?? false)
                         : null,
@@ -73,14 +75,16 @@ class _TermsCheckboxState extends State<TermsCheckbox> {
                         children: [
                           const TextSpan(text: AppStrings.termsPrefix),
                           TextSpan(
-                              text: AppStrings.termsOfService,
-                              style: link,
-                              recognizer: _terms),
+                            text: AppStrings.termsOfService,
+                            style: link,
+                            recognizer: _terms,
+                          ),
                           const TextSpan(text: AppStrings.termsAnd),
                           TextSpan(
-                              text: AppStrings.privacyPolicy,
-                              style: link,
-                              recognizer: _privacy),
+                            text: AppStrings.privacyPolicy,
+                            style: link,
+                            recognizer: _privacy,
+                          ),
                         ],
                       ),
                     ),

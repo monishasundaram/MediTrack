@@ -42,13 +42,18 @@ class NextDoseCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: AppCard(
-        onTap: () => context.push(AppRoutes.medicineDetailsPath(dose.medicationId)),
+        onTap: () =>
+            context.push(AppRoutes.medicineDetailsPath(dose.medicationId)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(HealthStrings.nextMedicine,
-                style: text.bodySmall?.copyWith(
-                    color: AppColors.secondary, fontWeight: FontWeight.w600)),
+            Text(
+              HealthStrings.nextMedicine,
+              style: text.bodySmall?.copyWith(
+                color: AppColors.secondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -59,19 +64,30 @@ class NextDoseCard extends ConsumerWidget {
                     color: AppColors.accent.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.medication_rounded, color: AppColors.primary),
+                  child: const Icon(
+                    Icons.medication_rounded,
+                    color: AppColors.primary,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(dose.medicationName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                      Text('${dose.dosage} · ${formatHhmm(dose.time)}',
-                          style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                      Text(
+                        dose.medicationName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${dose.dosage} · ${formatHhmm(dose.time)}',
+                        style: text.bodySmall?.copyWith(
+                          color: AppColors.secondary,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -79,8 +95,11 @@ class NextDoseCard extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              onPressed: () => updateDoseStatus(context, ref, dose, DoseStatus.taken),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () =>
+                  updateDoseStatus(context, ref, dose, DoseStatus.taken),
               icon: const Icon(Icons.check_rounded),
               label: const Text(HealthStrings.markTaken),
             ),

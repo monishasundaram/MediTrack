@@ -28,8 +28,10 @@ class _AdherenceScreenState extends ConsumerState<AdherenceScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.adherence,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.adherence,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -47,9 +49,7 @@ class _AdherenceScreenState extends ConsumerState<AdherenceScreen> {
             const SizedBox(height: 16),
             ...history.when(
               skipLoadingOnReload: true,
-              loading: () => const [
-                Center(child: CircularProgressIndicator()),
-              ],
+              loading: () => const [Center(child: CircularProgressIndicator())],
               error: (e, _) => [
                 ErrorRetryView(
                   message: describeApiError(e),
@@ -84,8 +84,10 @@ class _AdherenceScreenState extends ConsumerState<AdherenceScreen> {
         child: Column(
           children: [
             Text('${a.percent}%', style: text.headlineMedium),
-            Text('${a.taken} of $known recorded or missed doses taken',
-                textAlign: TextAlign.center),
+            Text(
+              '${a.taken} of $known recorded or missed doses taken',
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -106,16 +108,17 @@ class _AdherenceScreenState extends ConsumerState<AdherenceScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${formatShortDate(day.date)}  ·  '
-                    '${day.adherence.taken}/${day.adherence.total} taken'
-                    '  ·  ${day.adherence.percent}%'),
+                Text(
+                  '${formatShortDate(day.date)}  ·  '
+                  '${day.adherence.taken}/${day.adherence.total} taken'
+                  '  ·  ${day.adherence.percent}%',
+                ),
                 const SizedBox(height: 4),
                 LinearProgressIndicator(
                   value: day.adherence.percent / 100,
                   minHeight: 8,
                   backgroundColor: AppColors.accent,
-                  valueColor:
-                      const AlwaysStoppedAnimation(AppColors.primary),
+                  valueColor: const AlwaysStoppedAnimation(AppColors.primary),
                 ),
               ],
             ),
@@ -124,9 +127,9 @@ class _AdherenceScreenState extends ConsumerState<AdherenceScreen> {
   }
 
   Widget _count(BuildContext context, String label, int value) => Column(
-        children: [
-          Text('$value', style: Theme.of(context).textTheme.titleLarge),
-          Text(label),
-        ],
-      );
+    children: [
+      Text('$value', style: Theme.of(context).textTheme.titleLarge),
+      Text(label),
+    ],
+  );
 }

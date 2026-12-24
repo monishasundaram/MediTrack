@@ -55,7 +55,9 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
     _name = TextEditingController(text: m?.name ?? '');
     _dosage = TextEditingController(text: m?.dosage ?? '');
     _stock = TextEditingController(text: formatQty(m?.stockQuantity ?? 30));
-    _threshold = TextEditingController(text: formatQty(m?.lowStockThreshold ?? 5));
+    _threshold = TextEditingController(
+      text: formatQty(m?.lowStockThreshold ?? 5),
+    );
     _perDose = TextEditingController(text: formatQty(m?.unitsPerDose ?? 1));
     _unit = m?.stockUnit;
     _instructions = TextEditingController(text: m?.instructions ?? '');
@@ -70,10 +72,23 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _dosage, _stock, _threshold, _instructions, _perDose]) {
+    for (final c in [
+      _name,
+      _dosage,
+      _stock,
+      _threshold,
+      _instructions,
+      _perDose,
+    ]) {
       c.dispose();
     }
-    for (final f in [_nameFocus, _dosageFocus, _stockFocus, _thresholdFocus, _instructionsFocus]) {
+    for (final f in [
+      _nameFocus,
+      _dosageFocus,
+      _stockFocus,
+      _thresholdFocus,
+      _instructionsFocus,
+    ]) {
       f.dispose();
     }
     super.dispose();
@@ -139,7 +154,8 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
       lowStockThreshold: parseQty(_threshold.text)!,
       stockUnit: _shownUnit,
       unitsPerDose: parseQty(_perDose.text)!,
-      keepStock: _isEdit &&
+      keepStock:
+          _isEdit &&
           _stock.text.trim() == formatQty(widget.medication!.stockQuantity),
       instructions: _instructions.text.trim(),
       endDate: _endDate,
@@ -149,9 +165,13 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
         ? await actions.update(widget.medication!.id, data)
         : await actions.create(data);
     if (!ok || !mounted) return; // the error banner shows the reason
-    messenger.showSnackBar(SnackBar(
-      content: Text(_isEdit ? HealthStrings.medicineUpdated : HealthStrings.medicineAdded),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          _isEdit ? HealthStrings.medicineUpdated : HealthStrings.medicineAdded,
+        ),
+      ),
+    );
     // Normally returns to the previous screen; falls back to the list when
     // the form was opened directly (nothing to go back to).
     context.canPop() ? context.pop() : context.go(AppRoutes.medicines);
@@ -179,8 +199,11 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: AppSpacing.screenPadding.add(const EdgeInsets.only(top: 8, bottom: 32)),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: AppSpacing.screenPadding.add(
+                  const EdgeInsets.only(top: 8, bottom: 32),
+                ),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -219,7 +242,9 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                             ChoiceChip(
                               label: Text(f.label),
                               selected: _form == f,
-                              onSelected: saving ? null : (_) => setState(() => _form = f),
+                              onSelected: saving
+                                  ? null
+                                  : (_) => setState(() => _form = f),
                             ),
                         ],
                       ),
@@ -233,8 +258,11 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                           for (final t in _times)
                             InputChip(
                               label: Text(formatHhmm(t)),
-                              onDeleted: saving ? null : () => setState(() => _times.remove(t)),
-                              deleteButtonTooltipMessage: 'Remove ${formatHhmm(t)}',
+                              onDeleted: saving
+                                  ? null
+                                  : () => setState(() => _times.remove(t)),
+                              deleteButtonTooltipMessage:
+                                  'Remove ${formatHhmm(t)}',
                             ),
                           ActionChip(
                             avatar: const Icon(Icons.add_rounded, size: 18),
@@ -246,8 +274,12 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                       if (_timesMissing)
                         Padding(
                           padding: const EdgeInsets.only(top: 6, left: 4),
-                          child: Text('Add at least one daily time.',
-                              style: text.bodySmall?.copyWith(color: AppColors.error)),
+                          child: Text(
+                            'Add at least one daily time.',
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
                         ),
                       const SizedBox(height: AppSpacing.lg),
                       Row(
@@ -260,14 +292,19 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                               hint: 'Units in stock',
                               icon: Icons.inventory_2_outlined,
                               keyboardType:
-                                  const TextInputType.numberWithOptions(decimal: true),
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               inputFormatters: [
-                                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9.]'),
+                                ),
                               ],
                               textInputAction: TextInputAction.next,
                               validator: _quantity,
                               readOnly: saving,
-                              onFieldSubmitted: (_) => _thresholdFocus.requestFocus(),
+                              onFieldSubmitted: (_) =>
+                                  _thresholdFocus.requestFocus(),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -278,14 +315,19 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                               hint: 'Alert at',
                               icon: Icons.notifications_active_outlined,
                               keyboardType:
-                                  const TextInputType.numberWithOptions(decimal: true),
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               inputFormatters: [
-                                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9.]'),
+                                ),
                               ],
                               textInputAction: TextInputAction.next,
                               validator: _quantity,
                               readOnly: saving,
-                              onFieldSubmitted: (_) => _instructionsFocus.requestFocus(),
+                              onFieldSubmitted: (_) =>
+                                  _instructionsFocus.requestFocus(),
                             ),
                           ),
                         ],
@@ -311,22 +353,27 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                             ChoiceChip(
                               label: Text(u),
                               selected: _shownUnit == u,
-                              onSelected:
-                                  saving ? null : (_) => setState(() => _unit = u),
+                              onSelected: saving
+                                  ? null
+                                  : (_) => setState(() => _unit = u),
                             ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      Text('Used per dose ($_shownUnit)', style: text.bodySmall),
+                      Text(
+                        'Used per dose ($_shownUnit)',
+                        style: text.bodySmall,
+                      ),
                       const SizedBox(height: 4),
                       AppTextField(
                         controller: _perDose,
                         hint: 'Units per dose',
                         icon: Icons.colorize_outlined,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                         ],
                         validator: (v) => (parseQty(v) ?? 0) > 0
                             ? null
@@ -340,15 +387,19 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                             child: OutlinedButton.icon(
                               onPressed: saving ? null : _pickEndDate,
                               icon: const Icon(Icons.event_outlined),
-                              label: Text(_endDate == null
-                                  ? 'Set end date (optional)'
-                                  : 'Ends ${formatFullDate(_endDate!)}'),
+                              label: Text(
+                                _endDate == null
+                                    ? 'Set end date (optional)'
+                                    : 'Ends ${formatFullDate(_endDate!)}',
+                              ),
                             ),
                           ),
                           if (_endDate != null)
                             IconButton(
                               tooltip: 'Clear end date',
-                              onPressed: saving ? null : () => setState(() => _endDate = null),
+                              onPressed: saving
+                                  ? null
+                                  : () => setState(() => _endDate = null),
                               icon: const Icon(Icons.close_rounded),
                             ),
                         ],
@@ -359,7 +410,9 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
                         const SizedBox(height: AppSpacing.md),
                       ],
                       AppButton(
-                        label: _isEdit ? HealthStrings.saveChanges : HealthStrings.saveMedicine,
+                        label: _isEdit
+                            ? HealthStrings.saveChanges
+                            : HealthStrings.saveMedicine,
                         isLoading: saving,
                         onPressed: _save,
                       ),

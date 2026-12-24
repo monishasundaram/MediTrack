@@ -22,8 +22,12 @@ class DocumentListScreen extends ConsumerStatefulWidget {
 }
 
 class _DocumentListState extends ConsumerState<DocumentListScreen> {
-  late DocumentFilter _filter =
-      (category: widget.initialCategory, query: '', from: null, to: null);
+  late DocumentFilter _filter = (
+    category: widget.initialCategory,
+    query: '',
+    from: null,
+    to: null,
+  );
   Timer? _debounce;
 
   @override
@@ -35,28 +39,34 @@ class _DocumentListState extends ConsumerState<DocumentListScreen> {
   void _search(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () {
-      setState(() => _filter = (
-            category: _filter.category,
-            query: value,
-            from: _filter.from,
-            to: _filter.to,
-          ));
+      setState(
+        () => _filter = (
+          category: _filter.category,
+          query: value,
+          from: _filter.from,
+          to: _filter.to,
+        ),
+      );
     });
   }
 
-  void _setCategory(DocumentCategory? category) => setState(() => _filter = (
-        category: category,
-        query: _filter.query,
-        from: _filter.from,
-        to: _filter.to,
-      ));
+  void _setCategory(DocumentCategory? category) => setState(
+    () => _filter = (
+      category: category,
+      query: _filter.query,
+      from: _filter.from,
+      to: _filter.to,
+    ),
+  );
 
-  void _setDates(DateTime? from, DateTime? to) => setState(() => _filter = (
-        category: _filter.category,
-        query: _filter.query,
-        from: from,
-        to: to,
-      ));
+  void _setDates(DateTime? from, DateTime? to) => setState(
+    () => _filter = (
+      category: _filter.category,
+      query: _filter.query,
+      from: from,
+      to: to,
+    ),
+  );
 
   Future<void> _pickDates() async {
     final now = DateTime.now();
@@ -76,8 +86,10 @@ class _DocumentListState extends ConsumerState<DocumentListScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.allDocuments,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.allDocuments,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: HealthStrings.uploadDocument,
@@ -125,9 +137,11 @@ class _DocumentListState extends ConsumerState<DocumentListScreen> {
                     TextButton.icon(
                       onPressed: _pickDates,
                       icon: const Icon(Icons.date_range_rounded),
-                      label: Text(from == null
-                          ? 'Any date'
-                          : '${formatFullDate(from)} – ${formatFullDate(_filter.to!)}'),
+                      label: Text(
+                        from == null
+                            ? 'Any date'
+                            : '${formatFullDate(from)} – ${formatFullDate(_filter.to!)}',
+                      ),
                     ),
                     if (from != null)
                       TextButton(
@@ -141,8 +155,7 @@ class _DocumentListState extends ConsumerState<DocumentListScreen> {
             Expanded(
               child: page.when(
                 skipLoadingOnReload: true,
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => ErrorRetryView(
                   message: describeApiError(e),
                   onRetry: () => ref.invalidate(documentsProvider(_filter)),

@@ -1,10 +1,11 @@
 import '../constants/app_strings.dart';
 
 abstract final class Validators {
-  static final RegExp _email =
-      RegExp(r'^[\w.+\-]+@([\w\-]+\.)+[A-Za-z]{2,}$');
-  static final RegExp _name =
-      RegExp(r"^\p{L}[\p{L}\s.'\-]{1,59}$", unicode: true);
+  static final RegExp _email = RegExp(r'^[\w.+\-]+@([\w\-]+\.)+[A-Za-z]{2,}$');
+  static final RegExp _name = RegExp(
+    r"^\p{L}[\p{L}\s.'\-]{1,59}$",
+    unicode: true,
+  );
   static final RegExp _phone = RegExp(r'^\+?\d{10,15}$');
 
   static String? email(String? value) {
@@ -41,7 +42,8 @@ abstract final class Validators {
   static String? newPassword(String? value) {
     final p = value ?? '';
     if (p.isEmpty) return AppStrings.passwordRequired;
-    final ok = p.length >= 8 &&
+    final ok =
+        p.length >= 8 &&
         p.length <= 128 &&
         RegExp(r'[a-z]').hasMatch(p) &&
         RegExp(r'[A-Z]').hasMatch(p) &&

@@ -1,9 +1,25 @@
 const _weekdays = [
-  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
 ];
 const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December'
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 String formatLongDate(DateTime d) =>
@@ -34,7 +50,8 @@ String formatDateTime(DateTime d) =>
 String twoDigits(int n) => n.toString().padLeft(2, '0');
 
 /// yyyy-mm-dd for API payloads.
-String isoDate(DateTime d) => '${d.year}-${twoDigits(d.month)}-${twoDigits(d.day)}';
+String isoDate(DateTime d) =>
+    '${d.year}-${twoDigits(d.month)}-${twoDigits(d.day)}';
 
 String greetingFor(DateTime now) {
   if (now.hour < 12) return 'Good morning';

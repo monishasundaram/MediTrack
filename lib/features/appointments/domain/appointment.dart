@@ -71,23 +71,23 @@ class Appointment {
       v == null ? null : DateTime.parse(v as String).toLocal();
 
   factory Appointment.fromJson(Map<String, dynamic> j) => Appointment(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        doctorName: j['doctor_name'] as String?,
-        location: j['location'] as String?,
-        notes: j['notes'] as String?,
-        speciality: j['speciality'] as String?,
-        reason: j['reason'] as String?,
-        type: AppointmentType.parse(j['appointment_type']),
-        status: AppointmentStatus.parse(j['status']),
-        contactNumber: j['contact_number'] as String?,
-        reminderMinutes: [
-          for (final m in (j['reminder_minutes'] as List? ?? const [])) m as int,
-        ],
-        startsAt: DateTime.parse(j['starts_at'] as String).toLocal(),
-        createdAt: _local(j['created_at']),
-        updatedAt: _local(j['updated_at']),
-      );
+    id: j['id'] as String,
+    title: j['title'] as String,
+    doctorName: j['doctor_name'] as String?,
+    location: j['location'] as String?,
+    notes: j['notes'] as String?,
+    speciality: j['speciality'] as String?,
+    reason: j['reason'] as String?,
+    type: AppointmentType.parse(j['appointment_type']),
+    status: AppointmentStatus.parse(j['status']),
+    contactNumber: j['contact_number'] as String?,
+    reminderMinutes: [
+      for (final m in (j['reminder_minutes'] as List? ?? const [])) m as int,
+    ],
+    startsAt: DateTime.parse(j['starts_at'] as String).toLocal(),
+    createdAt: _local(j['created_at']),
+    updatedAt: _local(j['updated_at']),
+  );
 }
 
 /// The form's values, for both creating and editing.
@@ -124,18 +124,18 @@ class NewAppointment {
   static String? _orNull(String? v) => (v == null || v.isEmpty) ? null : v;
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        // Sent in UTC with a "Z" so the server always has an unambiguous time.
-        'starts_at': startsAt.toUtc().toIso8601String(),
-        'doctor_name': doctorName,
-        'location': location,
-        'speciality': speciality,
-        'reason': reason,
-        'appointment_type': type.wire,
-        'notes': _orNull(notes),
-        'contact_number': _orNull(contactNumber),
-        'reminder_minutes': reminderMinutes,
-      };
+    'title': title,
+    // Sent in UTC with a "Z" so the server always has an unambiguous time.
+    'starts_at': startsAt.toUtc().toIso8601String(),
+    'doctor_name': doctorName,
+    'location': location,
+    'speciality': speciality,
+    'reason': reason,
+    'appointment_type': type.wire,
+    'notes': _orNull(notes),
+    'contact_number': _orNull(contactNumber),
+    'reminder_minutes': reminderMinutes,
+  };
 
   Map<String, dynamic> toUpdateJson() =>
       toJson()..removeWhere((key, _) => keepTime && key == 'starts_at');
@@ -173,13 +173,13 @@ class AppointmentFilter {
   static String _day(DateTime d) => d.toIso8601String().substring(0, 10);
 
   Map<String, dynamic> toQuery() => {
-        'status': ?status?.name,
-        'type': ?type?.wire,
-        'speciality': ?speciality,
-        if (doctor.isNotEmpty) 'doctor': doctor,
-        if (from != null) 'date_from': _day(from!),
-        if (to != null) 'date_to': _day(to!),
-      };
+    'status': ?status?.name,
+    'type': ?type?.wire,
+    'speciality': ?speciality,
+    if (doctor.isNotEmpty) 'doctor': doctor,
+    if (from != null) 'date_from': _day(from!),
+    if (to != null) 'date_to': _day(to!),
+  };
 
   @override
   bool operator ==(Object other) =>

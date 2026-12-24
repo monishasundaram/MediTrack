@@ -9,52 +9,51 @@ final familyRepositoryProvider = Provider<FamilyRepository>(
 
 final familyCirclesProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>(
-  (ref) => ref.watch(familyRepositoryProvider).circles(),
-);
+      (ref) => ref.watch(familyRepositoryProvider).circles(),
+    );
 
 final familyMembersProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
-  (ref, circleId) =>
-      ref.watch(familyRepositoryProvider).members(circleId),
-);
+      (ref, circleId) => ref.watch(familyRepositoryProvider).members(circleId),
+    );
 
 final familyInvitationsProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
-  (ref, circleId) =>
-      ref.watch(familyRepositoryProvider).invitations(circleId),
-);
+      (ref, circleId) =>
+          ref.watch(familyRepositoryProvider).invitations(circleId),
+    );
 
 final familyPendingInvitationsProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>(
-  (ref) => ref.watch(familyRepositoryProvider).pendingInvitations(),
-);
+      (ref) => ref.watch(familyRepositoryProvider).pendingInvitations(),
+    );
 
 final familyDependentsProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
-  (ref, circleId) =>
-      ref.watch(familyRepositoryProvider).dependents(circleId),
-);
+      (ref, circleId) =>
+          ref.watch(familyRepositoryProvider).dependents(circleId),
+    );
 
 final familySharedMedicationsProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
-  (ref, circleId) =>
-      ref.watch(familyRepositoryProvider).sharedMedications(circleId),
-);
+      (ref, circleId) =>
+          ref.watch(familyRepositoryProvider).sharedMedications(circleId),
+    );
 
 final familySharedAppointmentsProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
-  (ref, circleId) =>
-      ref.watch(familyRepositoryProvider).sharedAppointments(circleId),
-);
+      (ref, circleId) =>
+          ref.watch(familyRepositoryProvider).sharedAppointments(circleId),
+    );
 
 final familySharedAdherenceProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
-  (ref, circleId) =>
-      ref.watch(familyRepositoryProvider).sharedAdherence(circleId),
-);
+      (ref, circleId) =>
+          ref.watch(familyRepositoryProvider).sharedAdherence(circleId),
+    );
 
 final familySharedDocumentsProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
-  (ref, circleId) =>
-      ref.watch(familyRepositoryProvider).sharedDocuments(circleId),
-);
+      (ref, circleId) =>
+          ref.watch(familyRepositoryProvider).sharedDocuments(circleId),
+    );

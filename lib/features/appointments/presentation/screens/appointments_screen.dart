@@ -78,9 +78,10 @@ class AppointmentsScreen extends ConsumerWidget {
                 AppointmentTile(appointment: page.items.first),
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(HealthStrings.upcomingCount(page.total),
-                      style: text.bodySmall
-                          ?.copyWith(color: AppColors.secondary)),
+                  child: Text(
+                    HealthStrings.upcomingCount(page.total),
+                    style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                  ),
                 ),
                 if (page.items.length > 1) ...[
                   const SectionHeader(HealthStrings.later),

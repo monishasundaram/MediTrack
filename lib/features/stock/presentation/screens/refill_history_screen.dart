@@ -17,21 +17,29 @@ class RefillHistoryScreen extends ConsumerWidget {
   const RefillHistoryScreen({super.key, required this.medicineId});
   final String medicineId;
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, Refill refill) async {
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    Refill refill,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text(HealthStrings.deleteRefill),
         content: Text(
-            '${formatQty(refill.quantity)} will be removed from the current stock.'),
+          '${formatQty(refill.quantity)} will be removed from the current stock.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(HealthStrings.cancel)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(HealthStrings.cancel),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(HealthStrings.delete,
-                style: TextStyle(color: AppColors.error)),
+            child: const Text(
+              HealthStrings.delete,
+              style: TextStyle(color: AppColors.error),
+            ),
           ),
         ],
       ),
@@ -45,7 +53,8 @@ class RefillHistoryScreen extends ConsumerWidget {
     final error = ref.read(stockActionsProvider).errorMessage;
     if (!ok && error == null) return;
     messenger.showSnackBar(
-        SnackBar(content: Text(ok ? HealthStrings.refillDeleted : error!)));
+      SnackBar(content: Text(ok ? HealthStrings.refillDeleted : error!)),
+    );
   }
 
   @override
@@ -61,10 +70,12 @@ class RefillHistoryScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           title: Text(HealthStrings.refillHistory, style: text.headlineSmall),
-          bottom: const TabBar(tabs: [
-            Tab(text: HealthStrings.refillsTab),
-            Tab(text: HealthStrings.allChangesTab),
-          ]),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: HealthStrings.refillsTab),
+              Tab(text: HealthStrings.allChangesTab),
+            ],
+          ),
         ),
         body: TabBarView(
           children: [
@@ -94,12 +105,17 @@ class RefillHistoryScreen extends ConsumerWidget {
                                 children: [
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text('+${formatQty(r.quantity)}',
-                                            style: text.titleMedium),
-                                        Text(formatFullDate(r.date),
-                                            style: text.bodySmall),
+                                        Text(
+                                          '+${formatQty(r.quantity)}',
+                                          style: text.titleMedium,
+                                        ),
+                                        Text(
+                                          formatFullDate(r.date),
+                                          style: text.bodySmall,
+                                        ),
                                         if (r.notes != null)
                                           Text(r.notes!, style: text.bodySmall),
                                       ],
@@ -110,8 +126,11 @@ class RefillHistoryScreen extends ConsumerWidget {
                                     onPressed: busy
                                         ? null
                                         : () => context.push(
-                                            AppRoutes.refillFormPath(medicineId,
-                                                refillId: r.id)),
+                                            AppRoutes.refillFormPath(
+                                              medicineId,
+                                              refillId: r.id,
+                                            ),
+                                          ),
                                     icon: const Icon(Icons.edit_outlined),
                                   ),
                                   IconButton(
@@ -119,8 +138,10 @@ class RefillHistoryScreen extends ConsumerWidget {
                                     onPressed: busy
                                         ? null
                                         : () => _delete(context, ref, r),
-                                    icon: const Icon(Icons.delete_outline_rounded,
-                                        color: AppColors.error),
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: AppColors.error,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -145,10 +166,12 @@ class RefillHistoryScreen extends ConsumerWidget {
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(e.label),
-                    subtitle: Text([
-                      formatDateTime(e.createdAt.toLocal()),
-                      ?e.note,
-                    ].join('\n')),
+                    subtitle: Text(
+                      [
+                        formatDateTime(e.createdAt.toLocal()),
+                        ?e.note,
+                      ].join('\n'),
+                    ),
                     trailing: Text(
                       '${e.change > 0 ? '+' : ''}${formatQty(e.change)}'
                       ' → ${formatQty(e.balanceAfter)}',

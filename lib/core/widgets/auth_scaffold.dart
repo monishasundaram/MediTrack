@@ -34,10 +34,10 @@ class AuthScaffold extends StatelessWidget {
           onTap: () => FocusScope.of(context).unfocus(),
           child: Center(
             child: SingleChildScrollView(
-              keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: AppSpacing.screenPadding
-                  .add(const EdgeInsets.symmetric(vertical: AppSpacing.lg)),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: AppSpacing.screenPadding.add(
+                const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+              ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Column(
@@ -46,23 +46,28 @@ class AuthScaffold extends StatelessWidget {
                   children: [
                     Center(child: MediTrackLogo(size: logoSize)),
                     const SizedBox(height: AppSpacing.md),
-                    Text(AppStrings.appName,
-                        textAlign: TextAlign.center,
-                        style: text.headlineSmall),
+                    Text(
+                      AppStrings.appName,
+                      textAlign: TextAlign.center,
+                      style: text.headlineSmall,
+                    ),
                     const SizedBox(height: AppSpacing.xl),
                     Semantics(
                       header: true,
-                      child: Text(heading,
-                          textAlign: TextAlign.center,
-                          style: text.headlineMedium),
+                      child: Text(
+                        heading,
+                        textAlign: TextAlign.center,
+                        style: text.headlineMedium,
+                      ),
                     ),
                     if (subtitle != null) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         subtitle!,
                         textAlign: TextAlign.center,
-                        style: text.bodyMedium
-                            ?.copyWith(color: AppColors.secondary),
+                        style: text.bodyMedium?.copyWith(
+                          color: AppColors.secondary,
+                        ),
                       ),
                     ],
                     const SizedBox(height: AppSpacing.xl),
@@ -126,15 +131,16 @@ class AuthErrorBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.error_outline_rounded,
-                size: 20, color: AppColors.error),
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 20,
+              color: AppColors.error,
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 message,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
+                style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: AppColors.error),
               ),
             ),

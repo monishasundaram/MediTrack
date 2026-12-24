@@ -102,13 +102,17 @@ class _OverviewCard extends StatelessWidget {
               children: [
                 Icon(icon, size: 24, color: AppColors.secondary),
                 const SizedBox(height: 12),
-                Text(title,
-                    style: text.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  title,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(subtitle,
-                    style:
-                        text.bodySmall?.copyWith(color: AppColors.secondary)),
+                Text(
+                  subtitle,
+                  style: text.bodySmall?.copyWith(color: AppColors.secondary),
+                ),
               ],
             ),
           ),

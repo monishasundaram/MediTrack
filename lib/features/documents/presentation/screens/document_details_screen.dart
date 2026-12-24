@@ -33,8 +33,9 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
     setState(() => _busy = true);
     try {
       final bytes = await ref.read(documentRepositoryProvider).download(d.id);
-      final saved =
-          await ref.read(fileAccessProvider).saveCopy(d.fileName, bytes);
+      final saved = await ref
+          .read(fileAccessProvider)
+          .saveCopy(d.fileName, bytes);
       if (mounted && saved) _say(HealthStrings.documentSaved);
     } catch (e) {
       if (mounted) _say(describeApiError(e));
@@ -50,12 +51,16 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
         content: const Text(HealthStrings.deleteDocumentBody),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(HealthStrings.cancel)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(HealthStrings.cancel),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(HealthStrings.delete,
-                  style: TextStyle(color: AppColors.error))),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              HealthStrings.delete,
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
         ],
       ),
     );
@@ -84,8 +89,7 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title:
-            Text(HealthStrings.documentDetails, style: text.headlineSmall),
+        title: Text(HealthStrings.documentDetails, style: text.headlineSmall),
       ),
       body: SafeArea(
         child: document.when(
@@ -93,8 +97,7 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ErrorRetryView(
             message: describeApiError(e),
-            onRetry: () =>
-                ref.invalidate(documentProvider(widget.documentId)),
+            onRetry: () => ref.invalidate(documentProvider(widget.documentId)),
           ),
           data: (d) {
             final medicines = ref.watch(medicationsProvider).value ?? const [];
@@ -113,12 +116,15 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
                     children: [
                       Text('Category: ${d.category.label}'),
                       Text(
-                          'Uploaded: ${formatDateTime(d.uploadedAt.toLocal())}'),
+                        'Uploaded: ${formatDateTime(d.uploadedAt.toLocal())}',
+                      ),
                       Text(
-                          'File: ${d.fileName} (${formatFileSize(d.fileSize)})'),
+                        'File: ${d.fileName} (${formatFileSize(d.fileSize)})',
+                      ),
                       if (d.medicationId != null)
                         Text(
-                            'Medicine: ${linked ?? 'linked (not in your active list)'}'),
+                          'Medicine: ${linked ?? 'linked (not in your active list)'}',
+                        ),
                       if (d.description != null) ...[
                         const SizedBox(height: 8),
                         Text(d.description!),
@@ -130,8 +136,7 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
                 FilledButton.icon(
                   onPressed: _busy
                       ? null
-                      : () =>
-                          context.push(AppRoutes.documentPreviewPath(d.id)),
+                      : () => context.push(AppRoutes.documentPreviewPath(d.id)),
                   icon: const Icon(Icons.visibility_outlined),
                   label: const Text(HealthStrings.preview),
                 ),
@@ -149,8 +154,7 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
                   label: const Text(HealthStrings.editDocument),
                 ),
                 TextButton.icon(
-                  style: TextButton.styleFrom(
-                      foregroundColor: AppColors.error),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
                   onPressed: _busy ? null : () => _delete(d),
                   icon: const Icon(Icons.delete_outline_rounded),
                   label: const Text(HealthStrings.deleteDocument),

@@ -57,7 +57,10 @@ class DashboardHeader extends StatelessWidget {
                 top: 6,
                 child: IgnorePointer(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
                     constraints: const BoxConstraints(minWidth: 18),
                     decoration: BoxDecoration(
                       color: AppColors.primary,
@@ -67,9 +70,10 @@ class DashboardHeader extends StatelessWidget {
                       unread > 9 ? '9+' : '$unread',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                          color: AppColors.surface,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600),
+                        color: AppColors.surface,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

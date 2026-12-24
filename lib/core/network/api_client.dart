@@ -31,9 +31,9 @@ class ApiException implements Exception {
 /// and login/register bodies contain the password.
 class ApiClient {
   ApiClient({Dio? dio, String? baseUrl})
-      : _baseUrl = (baseUrl ?? const String.fromEnvironment('API_BASE_URL'))
-            .replaceAll(RegExp(r'/+$'), ''),
-        _dio = dio ?? Dio() {
+    : _baseUrl = (baseUrl ?? const String.fromEnvironment('API_BASE_URL'))
+          .replaceAll(RegExp(r'/+$'), ''),
+      _dio = dio ?? Dio() {
     _dio.options
       ..baseUrl = _baseUrl
       ..connectTimeout = const Duration(seconds: 10)
@@ -51,8 +51,7 @@ class ApiClient {
   Future<Map<String, dynamic>> postJson(
     String path,
     Map<String, dynamic> body,
-  ) =>
-      _send(() => _dio.post<Object?>(path, data: body));
+  ) => _send(() => _dio.post<Object?>(path, data: body));
 
   /// GET with an optional `Authorization: Bearer <token>` header.
   Future<Map<String, dynamic>> getJson(String path, {String? bearerToken}) =>
@@ -75,20 +74,19 @@ class ApiClient {
     Map<String, dynamic>? query,
     Map<String, dynamic>? body,
     String? bearerToken,
-  }) =>
-      _send(
-        () => _dio.request<Object?>(
-          path,
-          data: body,
-          queryParameters: query,
-          options: Options(
-            method: method,
-            headers: {
-              if (bearerToken != null) 'Authorization': 'Bearer $bearerToken',
-            },
-          ),
-        ),
-      );
+  }) => _send(
+    () => _dio.request<Object?>(
+      path,
+      data: body,
+      queryParameters: query,
+      options: Options(
+        method: method,
+        headers: {
+          if (bearerToken != null) 'Authorization': 'Bearer $bearerToken',
+        },
+      ),
+    ),
+  );
 
   /// Multipart upload. Longer timeout: files are bigger than JSON.
   Future<Map<String, dynamic>> sendForm(
@@ -96,21 +94,20 @@ class ApiClient {
     FormData form, {
     Map<String, dynamic>? query,
     String? bearerToken,
-  }) =>
-      _send(
-        () => _dio.post<Object?>(
-          path,
-          data: form,
-          queryParameters: query,
-          options: Options(
-            contentType: Headers.multipartFormDataContentType,
-            sendTimeout: const Duration(seconds: 90),
-            headers: {
-              if (bearerToken != null) 'Authorization': 'Bearer $bearerToken',
-            },
-          ),
-        ),
-      );
+  }) => _send(
+    () => _dio.post<Object?>(
+      path,
+      data: form,
+      queryParameters: query,
+      options: Options(
+        contentType: Headers.multipartFormDataContentType,
+        sendTimeout: const Duration(seconds: 90),
+        headers: {
+          if (bearerToken != null) 'Authorization': 'Bearer $bearerToken',
+        },
+      ),
+    ),
+  );
 
   /// Downloads a private file into memory.
   Future<Uint8List> getBytes(

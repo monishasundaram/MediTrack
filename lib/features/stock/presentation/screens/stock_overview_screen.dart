@@ -22,8 +22,10 @@ class StockOverviewScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.stockOverview,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.stockOverview,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: overview.when(
@@ -70,13 +72,16 @@ class _Content extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(HealthStrings.runningLow(low.length),
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              Text(
+                HealthStrings.runningLow(low.length),
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
               if (nearest != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                    'Next to run out: ${nearest.name}, ${formatFullDate(nearest.date)}',
-                    style: text.bodySmall),
+                  'Next to run out: ${nearest.name}, ${formatFullDate(nearest.date)}',
+                  style: text.bodySmall,
+                ),
               ],
             ],
           ),
@@ -104,17 +109,22 @@ class _StockTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: AppCard(
-        onTap: () => context.push(AppRoutes.stockDetailsPath(item.medicationId)),
+        onTap: () =>
+            context.push(AppRoutes.stockDetailsPath(item.medicationId)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
-                  child: Text(item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  child: Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 StockStatusBadge(item.status),
               ],
@@ -122,7 +132,9 @@ class _StockTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text('${stockAmount(item)} left', style: text.bodyMedium),
             Text(
-              item.runOutDate != null ? 'Runs out ${runOutText(item)}' : runOutText(item),
+              item.runOutDate != null
+                  ? 'Runs out ${runOutText(item)}'
+                  : runOutText(item),
               style: text.bodySmall?.copyWith(color: AppColors.secondary),
             ),
           ],

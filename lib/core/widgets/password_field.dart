@@ -52,9 +52,9 @@ class _PasswordFieldState extends State<PasswordField> {
       onFieldSubmitted: widget.onFieldSubmitted,
       suffix: IconButton(
         tooltip: _obscure ? AppStrings.showPassword : AppStrings.hidePassword,
-        icon: Icon(_obscure
-            ? Icons.visibility_outlined
-            : Icons.visibility_off_outlined),
+        icon: Icon(
+          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        ),
         onPressed: () => setState(() => _obscure = !_obscure),
       ),
     );

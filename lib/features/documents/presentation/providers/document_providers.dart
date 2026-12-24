@@ -21,21 +21,21 @@ final documentSummaryProvider = FutureProvider.autoDispose<DocumentSummary>(
   retry: noRetry,
 );
 
-final documentsProvider =
-    FutureProvider.autoDispose.family<DocumentPage, DocumentFilter>(
-  (ref, filter) => ref.watch(documentRepositoryProvider).list(filter),
-  retry: noRetry,
-);
+final documentsProvider = FutureProvider.autoDispose
+    .family<DocumentPage, DocumentFilter>(
+      (ref, filter) => ref.watch(documentRepositoryProvider).list(filter),
+      retry: noRetry,
+    );
 
-final documentProvider =
-    FutureProvider.autoDispose.family<HealthDocument, String>(
-  (ref, id) => ref.watch(documentRepositoryProvider).get(id),
-  retry: noRetry,
-);
+final documentProvider = FutureProvider.autoDispose
+    .family<HealthDocument, String>(
+      (ref, id) => ref.watch(documentRepositoryProvider).get(id),
+      retry: noRetry,
+    );
 
 /// The file itself, held in memory only and never written to a cache.
-final documentBytesProvider =
-    FutureProvider.autoDispose.family<Uint8List, String>(
-  (ref, id) => ref.watch(documentRepositoryProvider).download(id),
-  retry: noRetry,
-);
+final documentBytesProvider = FutureProvider.autoDispose
+    .family<Uint8List, String>(
+      (ref, id) => ref.watch(documentRepositoryProvider).download(id),
+      retry: noRetry,
+    );

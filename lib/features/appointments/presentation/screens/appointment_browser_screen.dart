@@ -32,7 +32,8 @@ class _BrowserState extends ConsumerState<AppointmentBrowserScreen> {
   void initState() {
     super.initState();
     _filter = AppointmentFilter(
-        view: widget.history ? AppointmentView.history : AppointmentView.all);
+      view: widget.history ? AppointmentView.history : AppointmentView.all,
+    );
   }
 
   @override
@@ -43,21 +44,23 @@ class _BrowserState extends ConsumerState<AppointmentBrowserScreen> {
   }
 
   void _apply(AppointmentFilter filter) => setState(() {
-        _filter = filter;
-        _pages = 1;
-      });
+    _filter = filter;
+    _pages = 1;
+  });
 
-  AppointmentFilter _with(
-          {AppointmentView? view, AppointmentStatus? status, String? doctor}) =>
-      AppointmentFilter(
-        view: view ?? _filter.view,
-        status: view == null ? _filter.status : status,
-        doctor: doctor ?? _filter.doctor,
-        type: _filter.type,
-        speciality: _filter.speciality,
-        from: _filter.from,
-        to: _filter.to,
-      );
+  AppointmentFilter _with({
+    AppointmentView? view,
+    AppointmentStatus? status,
+    String? doctor,
+  }) => AppointmentFilter(
+    view: view ?? _filter.view,
+    status: view == null ? _filter.status : status,
+    doctor: doctor ?? _filter.doctor,
+    type: _filter.type,
+    speciality: _filter.speciality,
+    from: _filter.from,
+    to: _filter.to,
+  );
 
   void _onSearch(String value) {
     _debounce?.cancel();
@@ -70,19 +73,21 @@ class _BrowserState extends ConsumerState<AppointmentBrowserScreen> {
     final chosen = await showModalBottomSheet<AppointmentFilter>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => AppointmentFilterSheet(
-          filter: _filter, showStatus: !widget.history),
+      builder: (_) =>
+          AppointmentFilterSheet(filter: _filter, showStatus: !widget.history),
     );
     if (chosen != null) _apply(chosen);
   }
 
   Widget _historyChip(
-          String label, AppointmentView view, AppointmentStatus? status) =>
-      ChoiceChip(
-        label: Text(label),
-        selected: _filter.view == view && _filter.status == status,
-        onSelected: (_) => _apply(_with(view: view, status: status)),
-      );
+    String label,
+    AppointmentView view,
+    AppointmentStatus? status,
+  ) => ChoiceChip(
+    label: Text(label),
+    selected: _filter.view == view && _filter.status == status,
+    onSelected: (_) => _apply(_with(view: view, status: status)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -105,10 +110,11 @@ class _BrowserState extends ConsumerState<AppointmentBrowserScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(
-            widget.history
-                ? HealthStrings.appointmentHistory
-                : HealthStrings.allAppointments,
-            style: Theme.of(context).textTheme.headlineSmall),
+          widget.history
+              ? HealthStrings.appointmentHistory
+              : HealthStrings.allAppointments,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         actions: [
           IconButton(
             tooltip: HealthStrings.filters,
@@ -143,10 +149,16 @@ class _BrowserState extends ConsumerState<AppointmentBrowserScreen> {
                   children: [
                     _historyChip('Past', AppointmentView.history, null),
                     _historyChip('Upcoming', AppointmentView.upcoming, null),
-                    _historyChip('Completed', AppointmentView.all,
-                        AppointmentStatus.completed),
-                    _historyChip('Cancelled', AppointmentView.all,
-                        AppointmentStatus.cancelled),
+                    _historyChip(
+                      'Completed',
+                      AppointmentView.all,
+                      AppointmentStatus.completed,
+                    ),
+                    _historyChip(
+                      'Cancelled',
+                      AppointmentView.all,
+                      AppointmentStatus.cancelled,
+                    ),
                   ],
                 ),
               ],
@@ -158,11 +170,13 @@ class _BrowserState extends ConsumerState<AppointmentBrowserScreen> {
                   children: [
                     for (final label in chips) Chip(label: Text(label)),
                     TextButton(
-                      onPressed: () => _apply(AppointmentFilter(
-                        view: _filter.view,
-                        status: widget.history ? _filter.status : null,
-                        doctor: _filter.doctor,
-                      )),
+                      onPressed: () => _apply(
+                        AppointmentFilter(
+                          view: _filter.view,
+                          status: widget.history ? _filter.status : null,
+                          doctor: _filter.doctor,
+                        ),
+                      ),
                       child: const Text(HealthStrings.clearFilters),
                     ),
                   ],
@@ -180,7 +194,8 @@ class _BrowserState extends ConsumerState<AppointmentBrowserScreen> {
                   child: ErrorRetryView(
                     message: describeApiError(last.error!),
                     onRetry: () => ref.invalidate(
-                        appointmentPageProvider((_filter, _pages - 1))),
+                      appointmentPageProvider((_filter, _pages - 1)),
+                    ),
                   ),
                 )
               else if (last.isLoading && last.value == null)

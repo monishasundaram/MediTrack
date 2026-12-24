@@ -64,15 +64,19 @@ class AppointmentFormScreen extends ConsumerStatefulWidget {
 class _FormState extends ConsumerState<AppointmentFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.appointment?.title);
-  late final _doctor =
-      TextEditingController(text: widget.appointment?.doctorName);
-  late final _hospital =
-      TextEditingController(text: widget.appointment?.location);
-  late final _speciality =
-      TextEditingController(text: widget.appointment?.speciality);
+  late final _doctor = TextEditingController(
+    text: widget.appointment?.doctorName,
+  );
+  late final _hospital = TextEditingController(
+    text: widget.appointment?.location,
+  );
+  late final _speciality = TextEditingController(
+    text: widget.appointment?.speciality,
+  );
   late final _reason = TextEditingController(text: widget.appointment?.reason);
-  late final _contact =
-      TextEditingController(text: widget.appointment?.contactNumber);
+  late final _contact = TextEditingController(
+    text: widget.appointment?.contactNumber,
+  );
   late final _notes = TextEditingController(text: widget.appointment?.notes);
 
   AppointmentType? _type;
@@ -93,7 +97,9 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
       _date = DateTime(a.startsAt.year, a.startsAt.month, a.startsAt.day);
       _time = TimeOfDay(hour: a.startsAt.hour, minute: a.startsAt.minute);
     }
-    _reminders = {...a?.reminderMinutes ?? const [1440, 60]};
+    _reminders = {
+      ...a?.reminderMinutes ?? const [1440, 60],
+    };
     Future.microtask(() {
       if (mounted) ref.read(appointmentActionsProvider.notifier).clearError();
     });
@@ -102,7 +108,7 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
   @override
   void dispose() {
     for (final c in [
-      _title, _doctor, _hospital, _speciality, _reason, _contact, _notes //
+      _title, _doctor, _hospital, _speciality, _reason, _contact, _notes, //
     ]) {
       c.dispose();
     }
@@ -133,18 +139,30 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
 
   DateTime? get _startsAt => (_date == null || _time == null)
       ? null
-      : DateTime(_date!.year, _date!.month, _date!.day, _time!.hour, _time!.minute);
+      : DateTime(
+          _date!.year,
+          _date!.month,
+          _date!.day,
+          _time!.hour,
+          _time!.minute,
+        );
 
   bool get _timeUnchanged =>
       _isEdit &&
       _startsAt != null &&
-      _startsAt!.isAtSameMomentAs(widget.appointment!.startsAt
-          .copyWith(second: 0, millisecond: 0, microsecond: 0));
+      _startsAt!.isAtSameMomentAs(
+        widget.appointment!.startsAt.copyWith(
+          second: 0,
+          millisecond: 0,
+          microsecond: 0,
+        ),
+      );
 
   String? _checkWhen() {
     final at = _startsAt;
     if (at == null) return 'Please choose a date and time.';
-    final mustBeFuture = !_isEdit ||
+    final mustBeFuture =
+        !_isEdit ||
         (!_timeUnchanged &&
             widget.appointment!.status == AppointmentStatus.scheduled);
     return mustBeFuture && !at.isAfter(DateTime.now())
@@ -158,7 +176,8 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
   String? _phone(String? v) {
     final t = (v ?? '').trim();
     if (t.isEmpty) return null;
-    final ok = RegExp(r'^\+?[0-9 ()\-]{6,20}$').hasMatch(t) &&
+    final ok =
+        RegExp(r'^\+?[0-9 ()\-]{6,20}$').hasMatch(t) &&
         t.replaceAll(RegExp(r'\D'), '').length >= 6;
     return ok ? null : 'Enter a valid contact number.';
   }
@@ -208,11 +227,15 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
         ? await actions.update(widget.appointment!.id, data)
         : await actions.create(data);
     if (!ok || !mounted) return; // the banner shows the reason
-    messenger.showSnackBar(SnackBar(
-      content: Text(_isEdit
-          ? HealthStrings.appointmentUpdated
-          : HealthStrings.appointmentAdded),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          _isEdit
+              ? HealthStrings.appointmentUpdated
+              : HealthStrings.appointmentAdded,
+        ),
+      ),
+    );
     router.pop();
   }
 
@@ -221,39 +244,45 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
     final text = Theme.of(context).textTheme;
     final actions = ref.watch(appointmentActionsProvider);
     final saving = actions.isSaving;
-    Widget field(TextEditingController c, String hint, IconData icon,
-            {String? Function(String?)? validator,
-            int max = 100,
-            TextInputType? keyboard,
-            TextCapitalization caps = TextCapitalization.words}) =>
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-          child: AppTextField(
-            controller: c,
-            hint: hint,
-            icon: icon,
-            validator: validator,
-            keyboardType: keyboard,
-            textCapitalization: caps,
-            textInputAction: TextInputAction.next,
-            inputFormatters: [LengthLimitingTextInputFormatter(max)],
-            readOnly: saving,
-          ),
-        );
+    Widget field(
+      TextEditingController c,
+      String hint,
+      IconData icon, {
+      String? Function(String?)? validator,
+      int max = 100,
+      TextInputType? keyboard,
+      TextCapitalization caps = TextCapitalization.words,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: AppTextField(
+        controller: c,
+        hint: hint,
+        icon: icon,
+        validator: validator,
+        keyboardType: keyboard,
+        textCapitalization: caps,
+        textInputAction: TextInputAction.next,
+        inputFormatters: [LengthLimitingTextInputFormatter(max)],
+        readOnly: saving,
+      ),
+    );
     Widget error(String message) => Padding(
-          padding: const EdgeInsets.only(top: 6, left: 4),
-          child: Text(message,
-              style: text.bodySmall?.copyWith(color: AppColors.error)),
-        );
+      padding: const EdgeInsets.only(top: 6, left: 4),
+      child: Text(
+        message,
+        style: text.bodySmall?.copyWith(color: AppColors.error),
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(
-            _isEdit
-                ? HealthStrings.editAppointment
-                : HealthStrings.addAppointment,
-            style: text.headlineSmall),
+          _isEdit
+              ? HealthStrings.editAppointment
+              : HealthStrings.addAppointment,
+          style: text.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: Center(
@@ -261,30 +290,50 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: AppSpacing.screenPadding
-                  .add(const EdgeInsets.only(top: 8, bottom: 32)),
+              padding: AppSpacing.screenPadding.add(
+                const EdgeInsets.only(top: 8, bottom: 32),
+              ),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    field(_title, 'Title (e.g. Cardiology check-up)',
-                        Icons.title_rounded,
-                        validator: _required,
-                        max: 120,
-                        caps: TextCapitalization.sentences),
-                    field(_doctor, 'Doctor name', Icons.person_outline_rounded,
-                        validator: _required),
-                    field(_hospital, 'Hospital or clinic',
-                        Icons.local_hospital_outlined,
-                        validator: _required, max: 200),
-                    field(_speciality, 'Medical speciality',
-                        Icons.medical_services_outlined,
-                        validator: _required, max: 60),
-                    field(_reason, 'Reason for visit', Icons.help_outline_rounded,
-                        validator: _required,
-                        max: 300,
-                        caps: TextCapitalization.sentences),
+                    field(
+                      _title,
+                      'Title (e.g. Cardiology check-up)',
+                      Icons.title_rounded,
+                      validator: _required,
+                      max: 120,
+                      caps: TextCapitalization.sentences,
+                    ),
+                    field(
+                      _doctor,
+                      'Doctor name',
+                      Icons.person_outline_rounded,
+                      validator: _required,
+                    ),
+                    field(
+                      _hospital,
+                      'Hospital or clinic',
+                      Icons.local_hospital_outlined,
+                      validator: _required,
+                      max: 200,
+                    ),
+                    field(
+                      _speciality,
+                      'Medical speciality',
+                      Icons.medical_services_outlined,
+                      validator: _required,
+                      max: 60,
+                    ),
+                    field(
+                      _reason,
+                      'Reason for visit',
+                      Icons.help_outline_rounded,
+                      validator: _required,
+                      max: 300,
+                      caps: TextCapitalization.sentences,
+                    ),
                     Text('Type', style: text.titleMedium),
                     const SizedBox(height: 8),
                     Wrap(
@@ -298,9 +347,9 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
                             onSelected: saving
                                 ? null
                                 : (_) => setState(() {
-                                      _type = t;
-                                      _typeMissing = false;
-                                    }),
+                                    _type = t;
+                                    _typeMissing = false;
+                                  }),
                           ),
                       ],
                     ),
@@ -312,9 +361,11 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
                           child: OutlinedButton.icon(
                             onPressed: saving ? null : _pickDate,
                             icon: const Icon(Icons.event_outlined),
-                            label: Text(_date == null
-                                ? 'Pick date'
-                                : formatFullDate(_date!)),
+                            label: Text(
+                              _date == null
+                                  ? 'Pick date'
+                                  : formatFullDate(_date!),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -322,22 +373,32 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
                           child: OutlinedButton.icon(
                             onPressed: saving ? null : _pickTime,
                             icon: const Icon(Icons.schedule_rounded),
-                            label: Text(_time == null
-                                ? 'Pick time'
-                                : formatClock(_time!.hour, _time!.minute)),
+                            label: Text(
+                              _time == null
+                                  ? 'Pick time'
+                                  : formatClock(_time!.hour, _time!.minute),
+                            ),
                           ),
                         ),
                       ],
                     ),
                     if (_whenError != null) error(_whenError!),
                     const SizedBox(height: AppSpacing.md),
-                    field(_contact, 'Contact number (optional)',
-                        Icons.phone_outlined,
-                        validator: _phone,
-                        max: 20,
-                        keyboard: TextInputType.phone),
-                    field(_notes, 'Notes (optional)', Icons.notes_rounded,
-                        max: 500, caps: TextCapitalization.sentences),
+                    field(
+                      _contact,
+                      'Contact number (optional)',
+                      Icons.phone_outlined,
+                      validator: _phone,
+                      max: 20,
+                      keyboard: TextInputType.phone,
+                    ),
+                    field(
+                      _notes,
+                      'Notes (optional)',
+                      Icons.notes_rounded,
+                      max: 500,
+                      caps: TextCapitalization.sentences,
+                    ),
                     Text('Remind me', style: text.titleMedium),
                     const SizedBox(height: 8),
                     Wrap(
@@ -350,9 +411,11 @@ class _FormState extends ConsumerState<AppointmentFormScreen> {
                             selected: _reminders.contains(choice.key),
                             onSelected: saving
                                 ? null
-                                : (on) => setState(() => on
-                                    ? _reminders.add(choice.key)
-                                    : _reminders.remove(choice.key)),
+                                : (on) => setState(
+                                    () => on
+                                        ? _reminders.add(choice.key)
+                                        : _reminders.remove(choice.key),
+                                  ),
                           ),
                       ],
                     ),

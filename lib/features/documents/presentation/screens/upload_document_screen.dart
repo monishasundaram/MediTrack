@@ -64,7 +64,9 @@ class _UploadState extends ConsumerState<UploadDocumentScreen> {
     setState(() => _busy = true);
     final description = _description.text.trim();
     try {
-      await ref.read(documentRepositoryProvider).upload(
+      await ref
+          .read(documentRepositoryProvider)
+          .upload(
             file,
             DocumentDetails(
               title: _title.text.trim(),
@@ -93,8 +95,10 @@ class _UploadState extends ConsumerState<UploadDocumentScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text(HealthStrings.uploadDocument,
-            style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          HealthStrings.uploadDocument,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: Form(
@@ -109,25 +113,23 @@ class _UploadState extends ConsumerState<UploadDocumentScreen> {
                   spacing: 8,
                   children: [
                     TextButton.icon(
-                      onPressed:
-                          _busy ? null : () => _choose(files.pickFile),
+                      onPressed: _busy ? null : () => _choose(files.pickFile),
                       icon: const Icon(Icons.attach_file_rounded),
                       label: const Text(HealthStrings.chooseFile),
                     ),
                     TextButton.icon(
-                      onPressed:
-                          _busy ? null : () => _choose(files.takePhoto),
+                      onPressed: _busy ? null : () => _choose(files.takePhoto),
                       icon: const Icon(Icons.photo_camera_outlined),
                       label: const Text(HealthStrings.takePhoto),
                     ),
                   ],
                 ),
-                Text(HealthStrings.fileRules,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: AppColors.secondary)),
+                Text(
+                  HealthStrings.fileRules,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.secondary),
+                ),
                 if (file != null) ...[
                   const SizedBox(height: 12),
                   Text('${file.name} · ${formatFileSize(file.bytes.length)}'),
@@ -135,7 +137,9 @@ class _UploadState extends ConsumerState<UploadDocumentScreen> {
                   SizedBox(
                     height: 300,
                     child: DocumentContent(
-                        bytes: file.bytes, isPdf: file.isPdf),
+                      bytes: file.bytes,
+                      isPdf: file.isPdf,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 16),

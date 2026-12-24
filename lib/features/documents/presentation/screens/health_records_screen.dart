@@ -58,13 +58,17 @@ class HealthRecordsScreen extends ConsumerWidget {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: AppCard(
                             onTap: () => context.push(
-                                AppRoutes.documentListPath(entry.key.wire)),
+                              AppRoutes.documentListPath(entry.key.wire),
+                            ),
                             child: Row(
                               children: [
                                 Expanded(child: Text(entry.key.label)),
-                                Text('${entry.value}',
-                                    style: text.titleMedium?.copyWith(
-                                        color: AppColors.secondary)),
+                                Text(
+                                  '${entry.value}',
+                                  style: text.titleMedium?.copyWith(
+                                    color: AppColors.secondary,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -72,8 +76,7 @@ class HealthRecordsScreen extends ConsumerWidget {
                       SectionHeader(
                         HealthStrings.recentUploads,
                         actionLabel: HealthStrings.allDocuments,
-                        onAction: () =>
-                            context.push(AppRoutes.documentList),
+                        onAction: () => context.push(AppRoutes.documentList),
                       ),
                       for (final d in s.recent)
                         Padding(

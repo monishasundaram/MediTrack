@@ -38,10 +38,9 @@ class _ResetPasswordFormState extends ConsumerState<ResetPasswordForm> {
     if (ref.read(passwordResetControllerProvider).isLoading) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    await ref.read(passwordResetControllerProvider.notifier).resetPassword(
-          token: widget.token,
-          newPassword: _password.text,
-        );
+    await ref
+        .read(passwordResetControllerProvider.notifier)
+        .resetPassword(token: widget.token, newPassword: _password.text);
   }
 
   @override

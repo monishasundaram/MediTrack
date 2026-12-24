@@ -6,9 +6,15 @@ import '../../../authentication/presentation/providers/protected_api_provider.da
 import '../../data/remote_medication_repository.dart';
 import '../../domain/medication.dart';
 import '../../domain/medication_repository.dart';
+import '../../../sync/presentation/offline_sync_providers.dart';
+import '../../../authentication/presentation/providers/auth_provider.dart';
 
 final medicationRepositoryProvider = Provider<MedicationRepository>(
-  (ref) => RemoteMedicationRepository(ref.watch(protectedApiProvider)),
+  (ref) => OfflineAwareMedicationRepository(
+    RemoteMedicationRepository(ref.watch(protectedApiProvider)),
+    ref.watch(offlineOperationStoreProvider),
+    ref.watch(sessionStorageProvider),
+  ),
 );
 
 /// Auto-disposed: leaving the signed-in area (logout) discards the cache, so
@@ -18,8 +24,8 @@ final medicationsProvider = FutureProvider.autoDispose<List<Medication>>(
   retry: noRetry,
 );
 
-final medicineDetailsProvider =
-    FutureProvider.autoDispose.family<Medication, String>(
-  (ref, id) => ref.watch(medicationRepositoryProvider).get(id),
-  retry: noRetry,
-);
+final medicineDetailsProvider = FutureProvider.autoDispose
+    .family<Medication, String>(
+      (ref, id) => ref.watch(medicationRepositoryProvider).get(id),
+      retry: noRetry,
+    );

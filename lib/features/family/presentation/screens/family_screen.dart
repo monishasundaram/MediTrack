@@ -23,7 +23,10 @@ class FamilyScreen extends ConsumerWidget {
           decoration: const InputDecoration(labelText: 'Circle name'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
             child: const Text('Create'),
@@ -38,9 +41,8 @@ class FamilyScreen extends ConsumerWidget {
       ref.invalidate(familyCirclesProvider);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(describeApiError(error))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeApiError(error))));
       }
     }
   }
@@ -61,7 +63,10 @@ class FamilyScreen extends ConsumerWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
             child: const Text('Accept'),
@@ -82,9 +87,8 @@ class FamilyScreen extends ConsumerWidget {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(describeApiError(error))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeApiError(error))));
       }
     }
   }
@@ -118,13 +122,19 @@ class FamilyScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Invitations waiting for you',
-                            style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          'Invitations waiting for you',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                         for (final item in items)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: Text(item['email'] as String? ?? 'Family invitation'),
-                            subtitle: Text('Role: ${item['role']} · ${item['status']}'),
+                            title: Text(
+                              item['email'] as String? ?? 'Family invitation',
+                            ),
+                            subtitle: Text(
+                              'Role: ${item['role']} · ${item['status']}',
+                            ),
                             trailing: IconButton(
                               tooltip: 'Enter invitation code',
                               icon: const Icon(Icons.key_rounded),
@@ -146,13 +156,20 @@ class FamilyScreen extends ConsumerWidget {
                 ? AppCard(
                     child: Column(
                       children: [
-                        const Icon(Icons.family_restroom_rounded,
-                            size: 44, color: AppColors.secondary),
+                        const Icon(
+                          Icons.family_restroom_rounded,
+                          size: 44,
+                          color: AppColors.secondary,
+                        ),
                         const SizedBox(height: 12),
-                        Text('No family circles yet',
-                            style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          'No family circles yet',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                         const SizedBox(height: 6),
-                        const Text('Create a circle to invite a caregiver or family member.'),
+                        const Text(
+                          'Create a circle to invite a caregiver or family member.',
+                        ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: () => _createCircle(context, ref),
@@ -181,17 +198,26 @@ class FamilyScreen extends ConsumerWidget {
                               children: [
                                 const CircleAvatar(
                                   backgroundColor: AppColors.accent,
-                                  child: Icon(Icons.groups_rounded,
-                                      color: AppColors.primary),
+                                  child: Icon(
+                                    Icons.groups_rounded,
+                                    color: AppColors.primary,
+                                  ),
                                 ),
                                 const SizedBox(width: 14),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(circle['name'] as String,
-                                          style: Theme.of(context).textTheme.titleMedium),
-                                      Text('${circle['member_count']} members · ${circle['role']}'),
+                                      Text(
+                                        circle['name'] as String,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
+                                      ),
+                                      Text(
+                                        '${circle['member_count']} members · ${circle['role']}',
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -257,34 +283,48 @@ class FamilyCircleScreen extends ConsumerWidget {
                   decoration: const InputDecoration(labelText: 'Role'),
                   items: const [
                     DropdownMenuItem(value: 'VIEWER', child: Text('Viewer')),
-                    DropdownMenuItem(value: 'CAREGIVER', child: Text('Caregiver')),
+                    DropdownMenuItem(
+                      value: 'CAREGIVER',
+                      child: Text('Caregiver'),
+                    ),
                   ],
-                  onChanged: (value) => setLocal(() => selectedRole = value ?? 'VIEWER'),
+                  onChanged: (value) =>
+                      setLocal(() => selectedRole = value ?? 'VIEWER'),
                 ),
                 const Divider(height: 24),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: viewMeds,
                   title: const Text('View medications'),
-                  onChanged: (v) => setLocal(() { viewMeds = v ?? false; if (!viewMeds) manageMeds = false; }),
+                  onChanged: (v) => setLocal(() {
+                    viewMeds = v ?? false;
+                    if (!viewMeds) manageMeds = false;
+                  }),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: manageMeds,
                   title: const Text('Manage medications'),
-                  onChanged: viewMeds ? (v) => setLocal(() => manageMeds = v ?? false) : null,
+                  onChanged: viewMeds
+                      ? (v) => setLocal(() => manageMeds = v ?? false)
+                      : null,
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: viewAppointments,
                   title: const Text('View appointments'),
-                  onChanged: (v) => setLocal(() { viewAppointments = v ?? false; if (!viewAppointments) manageAppointments = false; }),
+                  onChanged: (v) => setLocal(() {
+                    viewAppointments = v ?? false;
+                    if (!viewAppointments) manageAppointments = false;
+                  }),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: manageAppointments,
                   title: const Text('Manage appointments'),
-                  onChanged: viewAppointments ? (v) => setLocal(() => manageAppointments = v ?? false) : null,
+                  onChanged: viewAppointments
+                      ? (v) => setLocal(() => manageAppointments = v ?? false)
+                      : null,
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
@@ -308,7 +348,10 @@ class FamilyCircleScreen extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, {
                 'email': email.text.trim(),
@@ -332,12 +375,14 @@ class FamilyCircleScreen extends ConsumerWidget {
     email.dispose();
     if (data == null || (data['email'] as String).isEmpty) return;
     try {
-      final result = await ref.read(familyRepositoryProvider).invite(
-        circleId: circleId,
-        email: data['email'] as String,
-        role: data['role'] as String,
-        permissions: data['permissions'] as Map<String, dynamic>,
-      );
+      final result = await ref
+          .read(familyRepositoryProvider)
+          .invite(
+            circleId: circleId,
+            email: data['email'] as String,
+            role: data['role'] as String,
+            permissions: data['permissions'] as Map<String, dynamic>,
+          );
       ref.invalidate(familyInvitationsProvider(circleId));
       if (context.mounted) {
         await showDialog<void>(
@@ -348,22 +393,27 @@ class FamilyCircleScreen extends ConsumerWidget {
               'Share this one-time invitation code with ${data['email']}:\n\n${result['token']}\n\nIt expires at ${result['expires_at']}. The code is shown only once.',
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
             ],
           ),
         );
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(describeApiError(error))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeApiError(error))));
       }
     }
   }
 
-  Future<void> _editMember(BuildContext context, WidgetRef ref,
-      Map<String, dynamic> member) async {
+  Future<void> _editMember(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> member,
+  ) async {
     var viewMeds = member['can_view_medications'] as bool;
     var manageMeds = member['can_manage_medications'] as bool;
     var viewAppointments = member['can_view_appointments'] as bool;
@@ -393,7 +443,9 @@ class FamilyCircleScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   value: manageMeds,
                   title: const Text('Manage medications'),
-                  onChanged: viewMeds ? (v) => setLocal(() => manageMeds = v ?? false) : null,
+                  onChanged: viewMeds
+                      ? (v) => setLocal(() => manageMeds = v ?? false)
+                      : null,
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
@@ -408,7 +460,9 @@ class FamilyCircleScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   value: manageAppointments,
                   title: const Text('Manage appointments'),
-                  onChanged: viewAppointments ? (v) => setLocal(() => manageAppointments = v ?? false) : null,
+                  onChanged: viewAppointments
+                      ? (v) => setLocal(() => manageAppointments = v ?? false)
+                      : null,
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
@@ -432,7 +486,10 @@ class FamilyCircleScreen extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, {
                 'can_view_medications': viewMeds,
@@ -451,37 +508,47 @@ class FamilyCircleScreen extends ConsumerWidget {
     );
     if (permissions == null) return;
     try {
-      await ref.read(familyRepositoryProvider).updateMember(
-        circleId, member['id'] as String, permissions,
-      );
+      await ref
+          .read(familyRepositoryProvider)
+          .updateMember(circleId, member['id'] as String, permissions);
       ref.invalidate(familyMembersProvider(circleId));
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(describeApiError(error))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeApiError(error))));
       }
     }
   }
 
-  Future<void> _removeMember(BuildContext context, WidgetRef ref,
-      Map<String, dynamic> member) async {
+  Future<void> _removeMember(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> member,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Remove member?'),
-        content: Text('${member['full_name']} will lose access to this circle. Their records will not be deleted.'),
+        content: Text(
+          '${member['full_name']} will lose access to this circle. Their records will not be deleted.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove'),
+          ),
         ],
       ),
     );
     if (confirmed != true) return;
     try {
-      await ref.read(familyRepositoryProvider).removeMember(
-        circleId, member['id'] as String,
-      );
+      await ref
+          .read(familyRepositoryProvider)
+          .removeMember(circleId, member['id'] as String);
       ref.invalidate(familyMembersProvider(circleId));
       ref.invalidate(familySharedMedicationsProvider(circleId));
       ref.invalidate(familySharedAppointmentsProvider(circleId));
@@ -489,9 +556,8 @@ class FamilyCircleScreen extends ConsumerWidget {
       ref.invalidate(familySharedDocumentsProvider(circleId));
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(describeApiError(error))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeApiError(error))));
       }
     }
   }
@@ -507,18 +573,37 @@ class FamilyCircleScreen extends ConsumerWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
-            TextField(controller: relation, decoration: const InputDecoration(labelText: 'Relationship')),
-            TextField(controller: allergy, decoration: const InputDecoration(labelText: 'Allergies (optional)')),
+            TextField(
+              controller: name,
+              decoration: const InputDecoration(labelText: 'Full name'),
+            ),
+            TextField(
+              controller: relation,
+              decoration: const InputDecoration(labelText: 'Relationship'),
+            ),
+            TextField(
+              controller: allergy,
+              decoration: const InputDecoration(
+                labelText: 'Allergies (optional)',
+              ),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
-    if (data == true && name.text.trim().length >= 2 && relation.text.trim().length >= 2) {
+    if (data == true &&
+        name.text.trim().length >= 2 &&
+        relation.text.trim().length >= 2) {
       try {
         await ref.read(familyRepositoryProvider).createDependent(circleId, {
           'full_name': name.text.trim(),
@@ -528,9 +613,8 @@ class FamilyCircleScreen extends ConsumerWidget {
         ref.invalidate(familyDependentsProvider(circleId));
       } catch (error) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(describeApiError(error))),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(describeApiError(error))));
         }
       }
     }
@@ -574,19 +658,33 @@ class FamilyCircleScreen extends ConsumerWidget {
                     ListTile(
                       leading: CircleAvatar(
                         backgroundColor: AppColors.accent,
-                        child: Text((member['full_name'] as String? ?? '?').substring(0, 1).toUpperCase()),
+                        child: Text(
+                          (member['full_name'] as String? ?? '?')
+                              .substring(0, 1)
+                              .toUpperCase(),
+                        ),
                       ),
                       title: Text(member['full_name'] as String? ?? 'Member'),
                       subtitle: Text('${member['role']} · ${member['email']}'),
                       trailing: isOwner && member['role'] != 'OWNER'
                           ? PopupMenuButton<String>(
                               onSelected: (action) {
-                                if (action == 'permissions') _editMember(context, ref, member);
-                                if (action == 'remove') _removeMember(context, ref, member);
+                                if (action == 'permissions') {
+                                  _editMember(context, ref, member);
+                                }
+                                if (action == 'remove') {
+                                  _removeMember(context, ref, member);
+                                }
                               },
                               itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'permissions', child: Text('Edit permissions')),
-                                PopupMenuItem(value: 'remove', child: Text('Remove member')),
+                                PopupMenuItem(
+                                  value: 'permissions',
+                                  child: Text('Edit permissions'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'remove',
+                                  child: Text('Remove member'),
+                                ),
                               ],
                             )
                           : null,
@@ -596,9 +694,14 @@ class FamilyCircleScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text('Your sharing consent', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Your sharing consent',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 6),
-          const Text('You control whether your own health information is shared. Turning a switch off revokes access.'),
+          const Text(
+            'You control whether your own health information is shared. Turning a switch off revokes access.',
+          ),
           profile.when(
             loading: () => const LinearProgressIndicator(),
             error: (_, _) => const SizedBox.shrink(),
@@ -614,18 +717,56 @@ class FamilyCircleScreen extends ConsumerWidget {
                   }
                 }
                 final myMembership = mine;
-                if (myMembership == null) return const Text('Your membership is not active.');
+                if (myMembership == null) {
+                  return const Text('Your membership is not active.');
+                }
                 return AppCard(
                   child: Column(
                     children: [
-                      _ConsentSwitch(label: 'Medications', value: myMembership['share_medications'] as bool,
-                        onChanged: (v) => _saveConsent(context, ref, myMembership, v, 'share_medications')),
-                      _ConsentSwitch(label: 'Appointments', value: myMembership['share_appointments'] as bool,
-                        onChanged: (v) => _saveConsent(context, ref, myMembership, v, 'share_appointments')),
-                      _ConsentSwitch(label: 'Document details', value: myMembership['share_documents'] as bool,
-                        onChanged: (v) => _saveConsent(context, ref, myMembership, v, 'share_documents')),
-                      _ConsentSwitch(label: 'Adherence summary', value: myMembership['share_adherence'] as bool,
-                        onChanged: (v) => _saveConsent(context, ref, myMembership, v, 'share_adherence')),
+                      _ConsentSwitch(
+                        label: 'Medications',
+                        value: myMembership['share_medications'] as bool,
+                        onChanged: (v) => _saveConsent(
+                          context,
+                          ref,
+                          myMembership,
+                          v,
+                          'share_medications',
+                        ),
+                      ),
+                      _ConsentSwitch(
+                        label: 'Appointments',
+                        value: myMembership['share_appointments'] as bool,
+                        onChanged: (v) => _saveConsent(
+                          context,
+                          ref,
+                          myMembership,
+                          v,
+                          'share_appointments',
+                        ),
+                      ),
+                      _ConsentSwitch(
+                        label: 'Document details',
+                        value: myMembership['share_documents'] as bool,
+                        onChanged: (v) => _saveConsent(
+                          context,
+                          ref,
+                          myMembership,
+                          v,
+                          'share_documents',
+                        ),
+                      ),
+                      _ConsentSwitch(
+                        label: 'Adherence summary',
+                        value: myMembership['share_adherence'] as bool,
+                        onChanged: (v) => _saveConsent(
+                          context,
+                          ref,
+                          myMembership,
+                          v,
+                          'share_adherence',
+                        ),
+                      ),
                     ],
                   ),
                 );
@@ -635,7 +776,12 @@ class FamilyCircleScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           Row(
             children: [
-              Expanded(child: Text('Dependent profiles', style: Theme.of(context).textTheme.titleLarge)),
+              Expanded(
+                child: Text(
+                  'Dependent profiles',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
               if (isOwner)
                 IconButton(
                   tooltip: 'Add dependent',
@@ -658,9 +804,14 @@ class FamilyCircleScreen extends ConsumerWidget {
                         for (final item in items)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.child_care_rounded, color: AppColors.secondary),
+                            leading: const Icon(
+                              Icons.child_care_rounded,
+                              color: AppColors.secondary,
+                            ),
                             title: Text(item['full_name'] as String),
-                            subtitle: Text('${item['relationship_label']}${(item['allergies'] as String?)?.isNotEmpty == true ? ' · Allergies recorded' : ''}'),
+                            subtitle: Text(
+                              '${item['relationship_label']}${(item['allergies'] as String?)?.isNotEmpty == true ? ' · Allergies recorded' : ''}',
+                            ),
                           ),
                       ],
                     ),
@@ -672,7 +823,8 @@ class FamilyCircleScreen extends ConsumerWidget {
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => ErrorRetryView(
               message: describeApiError(error),
-              onRetry: () => ref.invalidate(familyInvitationsProvider(circleId)),
+              onRetry: () =>
+                  ref.invalidate(familyInvitationsProvider(circleId)),
             ),
             data: (items) => items.isEmpty
                 ? const Text('No invitations created.')
@@ -683,21 +835,34 @@ class FamilyCircleScreen extends ConsumerWidget {
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(item['email'] as String),
-                            subtitle: Text('${item['role']} · ${item['status']}'),
+                            subtitle: Text(
+                              '${item['role']} · ${item['status']}',
+                            ),
                             trailing: isOwner && item['status'] == 'Pending'
                                 ? IconButton(
                                     tooltip: 'Revoke invitation',
                                     icon: const Icon(Icons.link_off_rounded),
                                     onPressed: () async {
                                       try {
-                                        await ref.read(familyRepositoryProvider)
-                                            .revokeInvitation(circleId, item['id'] as String);
-                                        ref.invalidate(familyInvitationsProvider(circleId));
+                                        await ref
+                                            .read(familyRepositoryProvider)
+                                            .revokeInvitation(
+                                              circleId,
+                                              item['id'] as String,
+                                            );
+                                        ref.invalidate(
+                                          familyInvitationsProvider(circleId),
+                                        );
                                       } catch (error) {
                                         if (context.mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text(describeApiError(error))),
-                                          );
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    describeApiError(error),
+                                                  ),
+                                                ),
+                                              );
                                         }
                                       }
                                     },
@@ -709,7 +874,10 @@ class FamilyCircleScreen extends ConsumerWidget {
                   ),
           ),
           const SizedBox(height: 20),
-          Text('Shared health overview', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Shared health overview',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           _SharedOverview(circleId: circleId),
         ],
@@ -717,8 +885,13 @@ class FamilyCircleScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _saveConsent(BuildContext context, WidgetRef ref,
-      Map<String, dynamic> member, bool value, String field) async {
+  Future<void> _saveConsent(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> member,
+    bool value,
+    String field,
+  ) async {
     final consent = {
       'share_medications': member['share_medications'] as bool,
       'share_appointments': member['share_appointments'] as bool,
@@ -734,28 +907,31 @@ class FamilyCircleScreen extends ConsumerWidget {
       ref.invalidate(familySharedDocumentsProvider(circleId));
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(describeApiError(error))),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeApiError(error))));
       }
     }
   }
 }
 
 class _ConsentSwitch extends StatelessWidget {
-  const _ConsentSwitch({required this.label, required this.value, required this.onChanged});
+  const _ConsentSwitch({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) => SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(label),
-        value: value,
-        activeTrackColor: AppColors.secondary,
-        onChanged: onChanged,
-      );
+    contentPadding: EdgeInsets.zero,
+    title: Text(label),
+    value: value,
+    activeTrackColor: AppColors.secondary,
+    onChanged: onChanged,
+  );
 }
 
 class _SharedOverview extends ConsumerWidget {
@@ -826,44 +1002,43 @@ class _SharedDataCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => value.when(
-        loading: () => AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 10),
-              const LinearProgressIndicator(),
-            ],
-          ),
-        ),
-        error: (error, _) => AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 6),
-              Text(describeApiError(error)),
-            ],
-          ),
-        ),
-        data: (items) => AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (items.isEmpty) Text(emptyText),
-              for (final item in items.take(5))
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(titleFor(item)),
-                  subtitle: Text(subtitleFor(item)),
-                ),
-              if (items.length > 5)
-                Text('+ ${items.length - 5} more'),
-            ],
-          ),
-        ),
-      );
+    loading: () => AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
+          const LinearProgressIndicator(),
+        ],
+      ),
+    ),
+    error: (error, _) => AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(describeApiError(error)),
+        ],
+      ),
+    ),
+    data: (items) => AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (items.isEmpty) Text(emptyText),
+          for (final item in items.take(5))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(titleFor(item)),
+              subtitle: Text(subtitleFor(item)),
+            ),
+          if (items.length > 5) Text('+ ${items.length - 5} more'),
+        ],
+      ),
+    ),
+  );
 }

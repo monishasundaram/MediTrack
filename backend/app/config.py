@@ -48,6 +48,16 @@ class Settings(BaseSettings):
     document_storage_dir: str = "private_storage"
     max_upload_bytes: int = 10 * 1024 * 1024
 
+    # Public medicine-reference providers (secrets stay server-side).
+    medicine_reference_timeout_seconds: float = 8.0
+    openfda_api_key: SecretStr | None = None
+
+    # Optional OpenAI-compatible explanation provider. Disabled unless fully configured.
+    medicine_ai_base_url: str = ""
+    medicine_ai_model: str = ""
+    medicine_ai_api_key: SecretStr | None = None
+    medicine_ai_timeout_seconds: float = 20.0
+
     # Comma separated list of extra allowed browser origins.
     cors_origins: str = ""
     # Flutter web dev servers run on random localhost ports, so allow any.

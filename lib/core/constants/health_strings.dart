@@ -9,7 +9,7 @@ abstract final class HealthStrings {
   static const searchHint = 'Search any medicine with AI';
   static const todaysProgress = "Today's progress";
   static const nothingScheduled = 'Nothing scheduled today';
-    static const progressEmptyBody =
+  static const progressEmptyBody =
       'Your daily progress will appear here once you add a medicine.';
   static const statScheduled = 'Scheduled';
   static const statCompleted = 'Completed';
@@ -51,13 +51,14 @@ abstract final class HealthStrings {
   static String runningLow(int n) => n == 0
       ? 'No medicines running low'
       : n == 1
-          ? '1 medicine running low'
-          : '$n medicines running low';
+      ? '1 medicine running low'
+      : '$n medicines running low';
   static const upcomingAppointments = 'Upcoming appointments';
   static const noAppointments = 'No upcoming appointments';
   static const scheduleAppointment = 'Schedule appointment';
   static const seeAll = 'See all';
-  static const quickActions = 'Quick actions'; // no longer shown on the dashboard
+  static const quickActions =
+      'Quick actions'; // no longer shown on the dashboard
   static const addMedicine = 'Add medicine';
   static const addAppointment = 'Add appointment';
   static const notifications = 'Notifications';
@@ -155,7 +156,8 @@ abstract final class HealthStrings {
   static const trackingNotice =
       'MediTrack records what you do. It is not medical advice. For a missed or '
       'skipped dose, ask your doctor or pharmacist.';
-  static const remindersOff = 'Reminders are off. Allow notifications to get them.';
+  static const remindersOff =
+      'Reminders are off. Allow notifications to get them.';
   static const remindersInexact =
       'Reminders may arrive late. Allow exact alarms for on-time reminders.';
   static const remindersSettingsHint =

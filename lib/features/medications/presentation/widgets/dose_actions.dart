@@ -9,6 +9,7 @@ import '../../../doses/presentation/providers/dose_providers.dart';
 import '../../../doses/presentation/widgets/dose_widgets.dart';
 import '../../../reminders/reminder_coordinator.dart';
 import '../../domain/medication.dart';
+import '../../../sync/presentation/offline_sync_providers.dart';
 import '../providers/medication_provider.dart';
 
 /// Records a dose outcome, then refreshes every screen that shows it.
@@ -23,11 +24,27 @@ Future<void> updateDoseStatus(
   final coordinator = ref.read(reminderCoordinatorProvider);
   final refresh = ref.read(healthDataRefresherProvider);
   try {
-    await ref.read(medicationRepositoryProvider).setDoseStatus(dose.scheduleId, status);
+    await ref
+        .read(medicationRepositoryProvider)
+        .setDoseStatus(dose.scheduleId, status);
     if (status != DoseStatus.pending) {
-      coordinator.cancelDose(dose.scheduleId, dose.scheduledDate ?? DateTime.now());
+      coordinator.cancelDose(
+        dose.scheduleId,
+        dose.scheduledDate ?? DateTime.now(),
+      );
     }
     refresh();
+  } on OfflineDoseQueuedException {
+    refresh();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Dose action saved on this device. Sync it when you are online.',
+          ),
+        ),
+      );
   } catch (e) {
     messenger
       ..hideCurrentSnackBar()
@@ -51,11 +68,21 @@ bool _isStale(WidgetRef ref, ScaffoldMessengerState messenger, DoseItem dose) {
 bool isDue(DoseItem dose, DateTime now) {
   final parts = dose.time.split(':');
   final day = dose.scheduledDate ?? now;
-  final due = DateTime(day.year, day.month, day.day, int.parse(parts[0]), int.parse(parts[1]));
+  final due = DateTime(
+    day.year,
+    day.month,
+    day.day,
+    int.parse(parts[0]),
+    int.parse(parts[1]),
+  );
   return !now.isBefore(due);
 }
 
-Future<void> snoozeDose(BuildContext context, WidgetRef ref, DoseItem dose) async {
+Future<void> snoozeDose(
+  BuildContext context,
+  WidgetRef ref,
+  DoseItem dose,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   final repo = ref.read(doseRepositoryProvider);
   final coordinator = ref.read(reminderCoordinatorProvider);
@@ -66,11 +93,16 @@ Future<void> snoozeDose(BuildContext context, WidgetRef ref, DoseItem dose) asyn
   try {
     await repo.snooze(dose.scheduleId, minutes);
     // Dismiss the shown notification; the refresh schedules the new time.
-    coordinator.cancelDose(dose.scheduleId, dose.scheduledDate ?? DateTime.now());
+    coordinator.cancelDose(
+      dose.scheduleId,
+      dose.scheduledDate ?? DateTime.now(),
+    );
     refresh();
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Reminder moved by $minutes minutes')));
+      ..showSnackBar(
+        SnackBar(content: Text('Reminder moved by $minutes minutes')),
+      );
   } catch (e) {
     messenger
       ..hideCurrentSnackBar()
@@ -95,17 +127,25 @@ class DoseMenu extends ConsumerWidget {
       itemBuilder: (_) => [
         if (dose.status != DoseStatus.taken)
           const PopupMenuItem(
-              value: DoseStatus.taken, child: Text(HealthStrings.doseTaken)),
+            value: DoseStatus.taken,
+            child: Text(HealthStrings.doseTaken),
+          ),
         if (canSnooze)
           PopupMenuItem(
-              onTap: () => snoozeDose(context, ref, dose),
-              child: const Text(HealthStrings.doseSnooze)),
+            onTap: () => snoozeDose(context, ref, dose),
+            child: const Text(HealthStrings.doseSnooze),
+          ),
         if (dose.status != DoseStatus.skipped)
           const PopupMenuItem(
-              value: DoseStatus.skipped, child: Text(HealthStrings.doseSkip)),
-        if (dose.status == DoseStatus.taken || dose.status == DoseStatus.skipped)
+            value: DoseStatus.skipped,
+            child: Text(HealthStrings.doseSkip),
+          ),
+        if (dose.status == DoseStatus.taken ||
+            dose.status == DoseStatus.skipped)
           const PopupMenuItem(
-              value: DoseStatus.pending, child: Text(HealthStrings.doseUndo)),
+            value: DoseStatus.pending,
+            child: Text(HealthStrings.doseUndo),
+          ),
       ],
     );
   }

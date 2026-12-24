@@ -17,7 +17,10 @@ enum ReminderPermission {
 abstract interface class ReminderScheduler {
   /// Sets up the plugin and reports taps, including the tap that started the app.
   Future<void> start(void Function(String? payload) onTap);
-  Future<void> replaceAll(List<Reminder> reminders);
+  /// Makes the pending alarms equal [reminders], except that alarms of a kind
+  /// in [keep] are never removed.
+  Future<void> replaceAll(List<Reminder> reminders,
+      {Set<ReminderKind> keep = const {}});
   Future<void> cancel(int id);
   Future<void> cancelAll();
   Future<ReminderPermission> permission();
@@ -63,12 +66,15 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async {
+  Future<void> replaceAll(List<Reminder> reminders,
+      {Set<ReminderKind> keep = const {}}) async {
     if (!_supported) return;
     await _init();
     final wanted = {for (final r in reminders) r.id};
-    for (final pending in await _plugin.pendingNotificationRequests()) {
-      if (!wanted.contains(pending.id)) await _plugin.cancel(id: pending.id);
+    final pending = await _plugin.pendingNotificationRequests();
+    for (final id in staleReminderIds(
+        [for (final p in pending) (p.id, p.payload)], wanted, keep)) {
+      await _plugin.cancel(id: id);
     }
     final exact = await _android?.canScheduleExactNotifications() ?? false;
     // Re-scheduling an existing id replaces it, so this cannot duplicate, and
@@ -76,6 +82,8 @@ class LocalReminderScheduler implements ReminderScheduler {
     for (final r in reminders) {
       // The time may have passed while we were working.
       if (!r.at.isAfter(DateTime.now())) continue;
+      // A separate Android channel, so visit reminders can be muted on their own.
+      final visit = reminderKindOf(r.payload) == ReminderKind.appointment;
       await _plugin.zonedSchedule(
         id: r.id,
         title: r.title,
@@ -86,10 +94,10 @@ class LocalReminderScheduler implements ReminderScheduler {
         androidScheduleMode: exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            'dose_reminders',
-            'Medicine reminders',
+            visit ? 'appointment_reminders' : 'dose_reminders',
+            visit ? 'Appointment reminders' : 'Medicine reminders',
             channelDescription: 'Reminders at the times you saved',
             importance: Importance.max,
             priority: Priority.high,

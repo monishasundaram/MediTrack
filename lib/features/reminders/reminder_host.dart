@@ -23,6 +23,7 @@ class _ReminderHostState extends ConsumerState<ReminderHost>
   /// A tapped dose waiting for the saved session to be restored (or a login).
   ({String scheduleId, String date})? _tapped;
   String? _tappedRefill; // medicine id of a tapped refill alert
+  String? _tappedVisit; // appointment id of a tapped visit reminder
 
   bool get _signedIn {
     final auth = ref.read(authControllerProvider);
@@ -53,6 +54,7 @@ class _ReminderHostState extends ConsumerState<ReminderHost>
   void _onTap(String? payload) {
     _tapped = decodePayload(payload) ?? _tapped;
     _tappedRefill = decodeRefillPayload(payload) ?? _tappedRefill;
+    _tappedVisit = decodeAppointmentPayload(payload) ?? _tappedVisit;
     _openTapped();
   }
 
@@ -66,23 +68,29 @@ class _ReminderHostState extends ConsumerState<ReminderHost>
       // A real logout. An expired session keeps the user's own reminders.
       _tapped = null;
       _tappedRefill = null;
+      _tappedVisit = null;
       coordinator.cancelAll();
     }
   }
 
   void _openTapped() {
-    if (_tapped == null && _tappedRefill == null) return;
+    if (_tapped == null && _tappedRefill == null && _tappedVisit == null) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_signedIn) return;
       final dose = _tapped;
       final refill = _tappedRefill;
       _tapped = null;
       _tappedRefill = null;
+      final visit = _tappedVisit;
+      _tappedVisit = null;
       final router = ref.read(routerProvider);
       if (dose != null) {
         router.push(AppRoutes.doseDetailsPath(dose.scheduleId, dose.date));
       }
       if (refill != null) router.push(AppRoutes.stockDetailsPath(refill));
+      if (visit != null) router.push(AppRoutes.appointmentDetailsPath(visit));
     });
     WidgetsBinding.instance.scheduleFrame();
   }

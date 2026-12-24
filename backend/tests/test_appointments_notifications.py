@@ -1,18 +1,9 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 
+from app.models import Appointment
+from tests.helpers import appt_payload as appt
 from tests.helpers import register
-
-
-def appt(offset_hours: float, **over) -> dict:
-    when = datetime.now(timezone.utc) + timedelta(hours=offset_hours)
-    body = {
-        "title": "Cardiology check-up",
-        "doctor_name": "Dr. Mehta",
-        "location": "City Hospital",
-        "starts_at": when.isoformat(),
-    }
-    body.update(over)
-    return body
 
 
 def test_create_and_fetch_appointment(client):
@@ -23,9 +14,13 @@ def test_create_and_fetch_appointment(client):
     assert got.status_code == 200 and got.json()["doctor_name"] == "Dr. Mehta"
 
 
-def test_upcoming_excludes_past_and_is_sorted(client):
+def test_upcoming_excludes_past_and_is_sorted(client, db):
     h = register(client)
-    client.post("/api/appointments", json=appt(-24, title="Past"), headers=h)
+    # A past visit cannot be created through the API, so age a saved one.
+    old = client.post("/api/appointments", json=appt(1, title="Past"), headers=h).json()
+    row = db.get(Appointment, uuid.UUID(old["id"]))
+    row.starts_at = datetime.now(timezone.utc) - timedelta(days=1)
+    db.commit()
     client.post("/api/appointments", json=appt(72, title="Later"), headers=h)
     client.post("/api/appointments", json=appt(24, title="Sooner"), headers=h)
     items = client.get("/api/appointments/upcoming", headers=h).json()["items"]

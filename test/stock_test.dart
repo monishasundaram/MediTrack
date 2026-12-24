@@ -9,6 +9,7 @@ import 'package:meditrack/core/network/api_client.dart';
 import 'package:meditrack/core/network/protected_api.dart';
 import 'package:meditrack/core/router/app_router.dart';
 import 'package:meditrack/core/utils/quantity.dart';
+import 'package:meditrack/features/appointments/presentation/providers/appointment_provider.dart';
 import 'package:meditrack/core/widgets/app_button.dart';
 import 'package:meditrack/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:meditrack/features/doses/presentation/providers/dose_providers.dart';
@@ -34,6 +35,7 @@ RefillAlert alert(DateTime at) => RefillAlert(
 ProviderContainer container(FakeStockRepository stock, FakeScheduler scheduler) {
   final c = ProviderContainer(overrides: [
     stockRepositoryProvider.overrideWithValue(stock),
+    appointmentRepositoryProvider.overrideWithValue(FakeAppointmentRepository()),
     doseRepositoryProvider.overrideWithValue(FakeDoseRepository()),
     reminderSchedulerProvider.overrideWithValue(scheduler),
     dashboardRepositoryProvider.overrideWithValue(

@@ -16,6 +16,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.schemas_appointments import AppointmentOut
+
 MedicationForm = Literal["tablet", "capsule", "syrup", "injection", "drops", "other"]
 DoseStatus = Literal["pending", "taken", "skipped", "missed"]
 # NEW: display grouping only (see health_logic.period_of)
@@ -296,51 +298,6 @@ class AdherenceHistoryOut(BaseModel):
     items: list[DayAdherenceOut]
 
 
-# ---------------- appointments ----------------
-class AppointmentCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=120)
-    doctor_name: str | None = Field(default=None, max_length=100)
-    location: str | None = Field(default=None, max_length=200)
-    notes: str | None = Field(default=None, max_length=500)
-    starts_at: datetime
-
-    @field_validator("title")
-    @classmethod
-    def _title(cls, v: str) -> str:
-        v = " ".join(v.split())
-        if not v:
-            raise ValueError("Title cannot be empty.")
-        return v
-
-    @field_validator("doctor_name", "location", "notes")
-    @classmethod
-    def _opt(cls, v: str | None) -> str | None:
-        return _clean(v)
-
-    @field_validator("starts_at")
-    @classmethod
-    def _aware(cls, v: datetime) -> datetime:
-        if v.tzinfo is None:
-            raise ValueError("starts_at must include a time zone, e.g. 2026-12-20T10:30:00+05:30.")
-        return v
-
-
-class AppointmentOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    title: str
-    doctor_name: str | None
-    location: str | None
-    notes: str | None
-    starts_at: datetime
-
-
-class AppointmentList(BaseModel):
-    items: list[AppointmentOut]
-    count: int
-
-
 # ---------------- notifications ----------------
 class NotificationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -390,4 +347,5 @@ class DashboardSummary(BaseModel):
     low_stock: list[LowStockOut]
     nearest_run_out: NearestRunOut | None = None
     upcoming_appointments: list[AppointmentOut]
+    upcoming_appointment_count: int = 0
     unread_notifications: int

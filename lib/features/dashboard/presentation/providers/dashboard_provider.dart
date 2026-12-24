@@ -33,7 +33,9 @@ final healthDataRefresherProvider = Provider<void Function()>((ref) {
     ref.invalidate(dashboardSummaryProvider);
     ref.invalidate(medicationsProvider);
     ref.invalidate(medicineDetailsProvider);
-    ref.invalidate(upcomingAppointmentsProvider);
+    ref.invalidate(appointmentOverviewProvider);
+    ref.invalidate(appointmentPageProvider);
+    ref.invalidate(specialitiesProvider);
     ref.invalidate(appointmentDetailsProvider);
     ref.invalidate(notificationFeedProvider);
     ref.invalidate(todayDosesProvider);

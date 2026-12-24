@@ -1,17 +1,15 @@
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import appointment_service
 from app import stock_service as stock
 from app.clock import ClientClock, get_client_clock
 from app.database import get_db
 from app.deps import get_current_user
 from app.health_logic import adherence, todays_doses
-from app.models import Appointment, Medication, Notification, User
+from app.models import Medication, Notification, User
 from app.schemas_health import (
-    AppointmentOut,
     DashboardSummary,
     DashboardUser,
     LowStockOut,
@@ -41,15 +39,13 @@ def dashboard_summary(
         .order_by(Medication.stock_quantity, Medication.name)
     ).all()
 
-    appointments = db.scalars(
-        select(Appointment)
-        .where(
-            Appointment.user_id == user.id,
-            Appointment.starts_at >= datetime.now(timezone.utc),
-        )
-        .order_by(Appointment.starts_at)
-        .limit(3)
-    ).all()
+    appointments, appointment_count = appointment_service.page(
+        db,
+        appointment_service.conditions(user.id, clock, "upcoming"),
+        limit=3,
+        offset=0,
+        ascending=True,
+    )
 
     unread = (
         db.scalar(
@@ -90,6 +86,7 @@ def dashboard_summary(
             name=dated[0].name,
             run_out_date=estimates[dated[0].id].run_out_date,
         ) if dated else None,
-        upcoming_appointments=[AppointmentOut.model_validate(a) for a in appointments],
+        upcoming_appointments=appointments,
+        upcoming_appointment_count=appointment_count,
         unread_notifications=unread,
     )

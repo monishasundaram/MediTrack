@@ -1,7 +1,5 @@
 """A user must never be able to see or change another user's medical data."""
-from datetime import datetime, timedelta, timezone
-
-from tests.helpers import freeze_clock, med_payload, register, unfreeze_clock
+from tests.helpers import freeze_clock, appt_payload, med_payload, register, unfreeze_clock
 
 
 def _two_users(client):
@@ -13,10 +11,7 @@ def test_users_only_see_their_own_medications_and_dashboard(client):
     client.post("/api/medications", json=med_payload(name="AliceOnly"), headers=alice)
     client.post(
         "/api/appointments",
-        json={
-            "title": "Alice visit",
-            "starts_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
-        },
+        json=appt_payload(title="Alice visit"),
         headers=alice,
     )
 
@@ -34,10 +29,7 @@ def test_cannot_read_modify_or_delete_another_users_records(client):
     med = client.post("/api/medications", json=med_payload(), headers=alice).json()
     appt = client.post(
         "/api/appointments",
-        json={
-            "title": "Private",
-            "starts_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
-        },
+        json=appt_payload(title="Private"),
         headers=alice,
     ).json()
     note_id = client.get("/api/notifications", headers=alice).json()["items"][0]["id"]
@@ -66,10 +58,7 @@ def test_read_all_only_affects_the_callers_notifications(client):
     for h in (alice, bob):
         client.post(
             "/api/appointments",
-            json={
-                "title": "x",
-                "starts_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
-            },
+            json=appt_payload(title="x"),
             headers=h,
         )
     client.post("/api/notifications/read-all", headers=bob)

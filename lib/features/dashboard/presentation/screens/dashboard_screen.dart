@@ -64,7 +64,9 @@ class _DashboardContent extends StatelessWidget {
         if (summary.lowStock.isNotEmpty || summary.nearestRunOut != null)
           LowStockSection(
               items: summary.lowStock, nearestRunOut: summary.nearestRunOut),
-        AppointmentsSection(appointments: summary.appointments),
+        AppointmentsSection(
+            appointments: summary.appointments,
+            total: summary.upcomingAppointmentCount),
         const HealthOverviewSection(),
       ],
     );

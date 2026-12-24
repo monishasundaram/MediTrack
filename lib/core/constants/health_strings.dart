@@ -100,6 +100,28 @@ abstract final class HealthStrings {
   static const deleteAppointmentBody =
       'This appointment will be removed. This cannot be undone.';
   static const appointmentAdded = 'Appointment added';
+  static const appointmentUpdated = 'Appointment updated';
+  static const editAppointment = 'Edit appointment';
+  static const saveAppointment = 'Save appointment';
+  static const cancelAppointment = 'Cancel appointment';
+  static const cancelAppointmentBody =
+      'It stays in your history and its reminders are removed.';
+  static const keepIt = 'Go back';
+  static const markCompleted = 'Mark completed';
+  static const markScheduled = 'Mark as scheduled';
+  static const allAppointments = 'All appointments';
+  static const appointmentHistory = 'History';
+  static const nextAppointment = 'Next appointment';
+  static const later = 'Later';
+  static const searchDoctor = 'Search by doctor';
+  static const filters = 'Filters';
+  static const applyFilters = 'Apply';
+  static const clearFilters = 'Clear';
+  static const noMatches = 'No appointments match';
+  static const noAppointmentsHere = 'Nothing here yet';
+  static const loadMore = 'Load more';
+  static String upcomingCount(int n) =>
+      n == 1 ? '1 upcoming appointment' : '$n upcoming appointments';
   static const appointmentDeleted = 'Appointment deleted';
 
   // Notifications

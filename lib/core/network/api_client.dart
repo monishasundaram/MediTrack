@@ -150,7 +150,7 @@ class ApiClient {
   static ApiException _toApiException(DioException e) {
     assert(() {
       // ignore: avoid_print
-      print('API error: ${e.type} | ${e.error} | ${e.requestOptions.uri}');
+      print('API error: ${e.type} | ${e.error} | ${e.requestOptions.uri.path}');
       return true;
     }());
     switch (e.type) {

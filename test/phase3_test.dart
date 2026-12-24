@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meditrack/core/constants/health_strings.dart';
+import 'package:meditrack/features/appointments/presentation/providers/appointment_provider.dart';
 import 'package:meditrack/features/doses/domain/adherence_history.dart';
 import 'package:meditrack/features/doses/domain/dose_repository.dart';
 import 'package:meditrack/features/doses/presentation/providers/dose_providers.dart';
@@ -43,11 +44,15 @@ class FakeScheduler implements ReminderScheduler {
   Future<void> start(void Function(String?) onTap) async {}
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async {
+  Future<void> replaceAll(List<Reminder> reminders,
+      {Set<ReminderKind> keep = const {}}) async {
     log.add('replace');
-    alarms
-      ..clear()
-      ..addEntries(reminders.map((r) => MapEntry(r.id, r)));
+    final stale = staleReminderIds(
+        [for (final e in alarms.entries) (e.key, e.value.payload)],
+        {for (final r in reminders) r.id},
+        keep);
+    stale.forEach(alarms.remove);
+    alarms.addEntries(reminders.map((r) => MapEntry(r.id, r)));
   }
 
   @override
@@ -159,6 +164,8 @@ void main() {
         doseRepositoryProvider.overrideWithValue(repo),
         reminderSchedulerProvider.overrideWithValue(scheduler),
         stockRepositoryProvider.overrideWithValue(FakeStockRepository()),
+        appointmentRepositoryProvider
+            .overrideWithValue(FakeAppointmentRepository()),
       ]);
       addTearDown(container.dispose);
       coordinator = container.read(reminderCoordinatorProvider);

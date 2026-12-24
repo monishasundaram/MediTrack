@@ -6,6 +6,7 @@ import 'package:meditrack/core/constants/app_strings.dart';
 import 'package:meditrack/core/constants/health_strings.dart';
 import 'package:meditrack/core/network/api_client.dart';
 import 'package:meditrack/core/router/app_router.dart';
+import 'package:meditrack/features/appointments/presentation/widgets/appointment_tile.dart';
 import 'package:meditrack/features/dashboard/domain/dashboard_summary.dart';
 import 'package:meditrack/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:meditrack/features/dashboard/presentation/screens/dashboard_screen.dart';
@@ -63,7 +64,13 @@ void main() {
       expect(find.text('Thursday, 17 December'), findsOneWidget);
       expect(find.text('33%'), findsOneWidget);
       expect(find.text('1 of 3 doses taken'), findsOneWidget);
-      expect(find.text(HealthStrings.statScheduled), findsOneWidget);
+      // Twice: the adherence stat and the appointment's status badge.
+      expect(find.text(HealthStrings.statScheduled), findsNWidgets(2));
+      expect(
+          find.descendant(
+              of: find.byType(AppointmentStatusBadge),
+              matching: find.text('Scheduled')),
+          findsOneWidget);
       expect(find.text(HealthStrings.statCompleted), findsOneWidget);
       expect(find.text(HealthStrings.statRemaining), findsOneWidget);
       expect(find.text('Aspirin'), findsOneWidget);

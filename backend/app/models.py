@@ -183,6 +183,17 @@ class DoseSnooze(Base):
 
 class Appointment(Base):
     __tablename__ = "appointments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('scheduled','completed','cancelled')", name="ck_appointments_status"
+        ),
+        CheckConstraint(
+            "appointment_type IN ('general','follow_up','dental','eye','lab_test',"
+            "'specialist','other')",
+            name="ck_appointments_type",
+        ),
+        Index("ix_appointments_user_status_starts", "user_id", "status", "starts_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -193,9 +204,31 @@ class Appointment(Base):
     location: Mapped[str | None] = mapped_column(String(200), nullable=True)
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    speciality: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    appointment_type: Mapped[str] = mapped_column(String(20), default="other")
+    contact_number: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="scheduled")
+    remind_24h: Mapped[bool] = mapped_column(Boolean, default=False)
+    remind_1h: Mapped[bool] = mapped_column(Boolean, default=False)
+    remind_30m: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    @property
+    def reminder_minutes(self) -> list[int]:
+        chosen = ((1440, self.remind_24h), (60, self.remind_1h), (30, self.remind_30m))
+        return [minutes for minutes, on in chosen if on]
+
+    @reminder_minutes.setter
+    def reminder_minutes(self, minutes: list[int]) -> None:
+        self.remind_24h = 1440 in minutes
+        self.remind_1h = 60 in minutes
+        self.remind_30m = 30 in minutes
 
 
 class Notification(Base):

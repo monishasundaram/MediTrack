@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from app.clock import ClientClock, get_client_clock
 from app.main import app
@@ -25,6 +25,22 @@ def freeze_clock(now: datetime) -> None:
 
 def unfreeze_clock() -> None:
     app.dependency_overrides.pop(get_client_clock, None)
+
+
+def appt_payload(hours: float = 48, **over) -> dict:
+    """A valid appointment `hours` from now."""
+    when = datetime.now(timezone.utc) + timedelta(hours=hours)
+    body = {
+        "title": "Cardiology check-up",
+        "doctor_name": "Dr. Mehta",
+        "location": "City Hospital",
+        "speciality": "Cardiology",
+        "reason": "Yearly review",
+        "appointment_type": "specialist",
+        "starts_at": when.isoformat(),
+    }
+    body.update(over)
+    return body
 
 
 def med_payload(**over) -> dict:

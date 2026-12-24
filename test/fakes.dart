@@ -264,15 +264,77 @@ class FakeMedicationRepository implements MedicationRepository {
 }
 
 class FakeAppointmentRepository implements AppointmentRepository {
+  FakeAppointmentRepository([List<Appointment>? items]) : items = items ?? [];
+
+  List<Appointment> items;
+  final List<NewAppointment> created = [];
+  final List<(String, NewAppointment)> updated = [];
+  final List<(String, AppointmentStatus)> statuses = [];
+  final List<String> deleted = [];
+  final List<(AppointmentFilter, int)> searches = [];
+
+  /// Total reported by search, to test "Load more".
+  int? total;
+  Object? readError;
+  Object? writeError;
+  Future<void> Function()? writeGate;
+
+  Future<void> _write() async {
+    await writeGate?.call();
+    if (writeError != null) throw writeError!;
+  }
+
   @override
-  Future<List<Appointment>> upcoming() async => const [];
+  Future<List<Appointment>> upcoming() async {
+    if (readError != null) throw readError!;
+    return items;
+  }
+
   @override
-  Future<Appointment> get(String id) => throw UnimplementedError();
+  Future<AppointmentPage> search(AppointmentFilter filter,
+      {int offset = 0, int limit = 20}) async {
+    searches.add((filter, offset));
+    if (readError != null) throw readError!;
+    return AppointmentPage(
+        items: offset == 0 ? items : const [], total: total ?? items.length);
+  }
+
   @override
-  Future<Appointment> create(NewAppointment appointment) =>
-      throw UnimplementedError();
+  Future<List<String>> specialities() async => const ['Cardiology'];
+
   @override
-  Future<void> delete(String id) => throw UnimplementedError();
+  Future<Appointment> get(String id) async {
+    if (readError != null) throw readError!;
+    return items.firstWhere((a) => a.id == id);
+  }
+
+  @override
+  Future<Appointment> create(NewAppointment appointment) async {
+    await _write();
+    created.add(appointment);
+    return Appointment(
+        id: 'new', title: appointment.title, startsAt: appointment.startsAt);
+  }
+
+  @override
+  Future<Appointment> update(String id, NewAppointment appointment) async {
+    await _write();
+    updated.add((id, appointment));
+    return items.firstWhere((a) => a.id == id);
+  }
+
+  @override
+  Future<Appointment> setStatus(String id, AppointmentStatus status) async {
+    await _write();
+    statuses.add((id, status));
+    return items.firstWhere((a) => a.id == id);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await _write();
+    deleted.add(id);
+  }
 }
 
 class FakeNotificationRepository implements NotificationRepository {

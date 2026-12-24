@@ -124,3 +124,21 @@ def test_phase5_upgrade_keeps_stock_and_taken_doses(mig_engine):
         assert conn.execute(text(
             "SELECT kind, change, balance_after FROM stock_transactions")).all() == [
                 ("opening", 10, 10)]
+
+
+def test_phase6_upgrade_keeps_existing_appointments(mig_engine):
+    run(mig_engine, "upgrade", "0006")
+    with mig_engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO users (id, full_name, email, phone_number, password_hash) VALUES "
+            "('11111111-1111-1111-1111-111111111111','U','u@example.com','+911234567890','h')"))
+        conn.execute(text(
+            "INSERT INTO appointments (id, user_id, title, starts_at) VALUES "
+            "('22222222-2222-2222-2222-222222222222',"
+            "'11111111-1111-1111-1111-111111111111','Old visit','2026-01-05T10:00:00Z')"))
+    run(mig_engine, "upgrade", "head")
+    with mig_engine.connect() as conn:
+        row = conn.execute(text(
+            "SELECT title, status, appointment_type, remind_24h, "
+            "updated_at = created_at FROM appointments")).one()
+        assert tuple(row) == ("Old visit", "scheduled", "other", False, True)

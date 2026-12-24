@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/utils/date_format.dart';
 import '../../core/utils/quantity.dart';
+import '../appointments/domain/appointment.dart';
 import '../medications/domain/medication.dart';
 import '../stock/domain/stock.dart';
 
@@ -79,6 +80,64 @@ List<Reminder> planRefillReminders(List<RefillAlert> alerts, DateTime now) => [
             body: '${formatQty(a.quantity)} ${a.unit} left. Time to refill.',
             payload: encodeRefillPayload(a.medicationId),
           ),
+    ];
+
+enum ReminderKind { dose, refill, appointment }
+
+/// What a pending alarm is for, read from its payload.
+ReminderKind? reminderKindOf(String? payload) {
+  if (decodePayload(payload) != null) return ReminderKind.dose;
+  if (decodeRefillPayload(payload) != null) return ReminderKind.refill;
+  if (decodeAppointmentPayload(payload) != null) return ReminderKind.appointment;
+  return null;
+}
+
+/// Ids of pending alarms to cancel. Kinds in [keep] could not be refreshed,
+/// so their alarms are left exactly as they are.
+List<int> staleReminderIds(Iterable<(int, String?)> pending, Set<int> wanted,
+        Set<ReminderKind> keep) =>
+    [
+      for (final (id, payload) in pending)
+        if (!wanted.contains(id) && !keep.contains(reminderKindOf(payload))) id,
+    ];
+
+int appointmentReminderId(String appointmentId, int minutesBefore) =>
+    reminderId(appointmentId, 'appointment-$minutesBefore');
+
+String encodeAppointmentPayload(String appointmentId) =>
+    jsonEncode({'a': appointmentId});
+
+String? decodeAppointmentPayload(String? payload) {
+  if (payload == null) return null;
+  try {
+    final j = jsonDecode(payload);
+    if (j is Map && j['a'] is String) return j['a'] as String;
+  } on FormatException {
+    // not one of ours
+  }
+  return null;
+}
+
+/// Alarms for scheduled visits, at the offsets the user chose. Times already
+/// past, and completed or cancelled visits, get nothing.
+List<Reminder> planAppointmentReminders(
+        List<Appointment> appointments, DateTime now) =>
+    [
+      for (final a in appointments)
+        if (a.status == AppointmentStatus.scheduled)
+          for (final minutes in a.reminderMinutes)
+            if (a.startsAt.subtract(Duration(minutes: minutes)).isAfter(now))
+              Reminder(
+                id: appointmentReminderId(a.id, minutes),
+                at: a.startsAt.subtract(Duration(minutes: minutes)),
+                title: 'Appointment: ${a.title}',
+                body: [
+                  formatDateTime(a.startsAt),
+                  ?a.doctorName,
+                  ?a.location,
+                ].join(' · '),
+                payload: encodeAppointmentPayload(a.id),
+              ),
     ];
 
 /// Turns the server's pending doses into alarms. Nothing here chooses a time:

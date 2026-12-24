@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/no_retry.dart';
 import '../../core/utils/date_format.dart';
+import '../appointments/domain/appointment.dart';
+import '../appointments/presentation/providers/appointment_provider.dart';
 import '../doses/presentation/providers/dose_providers.dart';
 import '../stock/presentation/providers/stock_providers.dart';
 import 'reminder_plan.dart';
@@ -28,32 +30,55 @@ class ReminderCoordinator {
       });
 
   Future<void> sync() => _queue(() async {
-        final doses =
-            await _ref.read(doseRepositoryProvider).upcoming(hours: 336);
-        final refills = await _refillReminders();
+        // Each source is loaded on its own. One that fails keeps the alarms
+        // already on the phone instead of losing them.
+        final keep = <ReminderKind>{};
+        Future<List<Reminder>> source(
+            ReminderKind kind, Future<List<Reminder>> Function() load) async {
+          try {
+            return await load();
+          } catch (e) {
+            keep.add(kind);
+            debugPrint('Reminders kept (${kind.name}): ${e.runtimeType}');
+            return const [];
+          }
+        }
+
+        final doses = await source(
+            ReminderKind.dose,
+            () async => planReminders(
+                await _ref.read(doseRepositoryProvider).upcoming(hours: 336),
+                DateTime.now()));
+        final refills = await source(ReminderKind.refill, _refillReminders);
+        final visits = await source(
+            ReminderKind.appointment,
+            () async => planAppointmentReminders(
+                await _ref.read(appointmentRepositoryProvider).upcoming(),
+                DateTime.now()));
         await _ref
             .read(reminderSchedulerProvider)
-            .replaceAll([...planReminders(doses, DateTime.now()), ...refills]);
+            .replaceAll([...doses, ...refills, ...visits], keep: keep);
       });
 
-  /// A failure here must not stop the dose reminders; the next sync restores
-  /// any refill alert. Without notification permission nothing is requested,
-  /// so the once-per-episode alert is not used up.
+  /// Without notification permission nothing is requested from the server, so
+  /// the once-per-episode refill alert is not used up.
   Future<List<Reminder>> _refillReminders() async {
-    try {
-      final permission =
-          await _ref.read(reminderSchedulerProvider).permission();
-      if (permission == ReminderPermission.denied ||
-          permission == ReminderPermission.unsupported) {
-        return const [];
-      }
-      final alerts = await _ref.read(stockRepositoryProvider).syncAlerts();
-      return planRefillReminders(alerts, DateTime.now());
-    } catch (e) {
-      debugPrint('Refill reminders skipped: ${e.runtimeType}');
+    final permission = await _ref.read(reminderSchedulerProvider).permission();
+    if (permission == ReminderPermission.denied ||
+        permission == ReminderPermission.unsupported) {
       return const [];
     }
+    final alerts = await _ref.read(stockRepositoryProvider).syncAlerts();
+    return planRefillReminders(alerts, DateTime.now());
   }
+
+  /// Removes every alarm of one appointment at once.
+  Future<void> cancelAppointment(String id) => _queue(() async {
+        final scheduler = _ref.read(reminderSchedulerProvider);
+        for (final minutes in reminderChoices.keys) {
+          await scheduler.cancel(appointmentReminderId(id, minutes));
+        }
+      });
 
   /// Removes the alarm (and any shown notification) of one dose.
   Future<void> cancelDose(String scheduleId, DateTime day) => _queue(() => _ref

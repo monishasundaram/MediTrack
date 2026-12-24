@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/appointments/presentation/screens/add_appointment_screen.dart';
+import '../../features/appointments/presentation/screens/appointment_browser_screen.dart';
 import '../../features/appointments/presentation/screens/appointment_details_screen.dart';
+import '../../features/appointments/presentation/screens/appointment_form_screen.dart';
 import '../../features/appointments/presentation/screens/appointments_screen.dart';
 import '../../features/authentication/presentation/providers/auth_provider.dart';
 import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
@@ -59,6 +60,10 @@ abstract final class AppRoutes {
   static const editMedicine = '/medicines/:id/edit';
   static const addAppointment = '/appointments/add';
   static const appointmentDetails = '/appointments/:id';
+  static const allAppointments = '/appointments/all';
+  static const appointmentHistory = '/appointments/history';
+  static const editAppointment = '/appointments/:id/edit';
+  static String editAppointmentPath(String id) => '/appointments/$id/edit';
   static const notifications = '/notifications';
   static const medicineSearch = '/medicine-search';
   static const schedule = '/schedule';
@@ -221,6 +226,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: AppRoutes.addAppointment,
           builder: (_, _) => const AddAppointmentScreen()),
+      GoRoute(
+          path: AppRoutes.allAppointments,
+          builder: (_, _) => const AppointmentBrowserScreen()),
+      GoRoute(
+          path: AppRoutes.appointmentHistory,
+          builder: (_, _) => const AppointmentBrowserScreen(history: true)),
+      GoRoute(
+        path: AppRoutes.editAppointment,
+        builder: (_, state) =>
+            EditAppointmentScreen(appointmentId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: AppRoutes.appointmentDetails,
         builder: (_, state) => AppointmentDetailsScreen(

@@ -69,6 +69,7 @@ class DashboardSummary {
     required this.appointments,
     required this.unreadNotifications,
     this.nearestRunOut,
+    this.upcomingAppointmentCount = 0,
   });
 
   final String userName;
@@ -78,6 +79,7 @@ class DashboardSummary {
   final List<DoseItem> today;
   final List<LowStockItem> lowStock;
   final NearestRunOut? nearestRunOut;
+  final int upcomingAppointmentCount;
   final List<Appointment> appointments;
   final int unreadNotifications;
 
@@ -97,6 +99,7 @@ class DashboardSummary {
         for (final e in j['upcoming_appointments'] as List) Appointment.fromJson(m(e)),
       ],
       unreadNotifications: j['unread_notifications'] as int,
+      upcomingAppointmentCount: j['upcoming_appointment_count'] as int? ?? 0,
     );
   }
 }

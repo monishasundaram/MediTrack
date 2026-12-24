@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 import pytest
 
-from tests.helpers import freeze_clock, med_payload, register, unfreeze_clock
+from tests.helpers import appt_payload, freeze_clock, med_payload, register, unfreeze_clock
 
 
 @pytest.fixture(autouse=True)
@@ -39,10 +39,7 @@ def test_dashboard_with_data(client):
     )
     client.post(
         "/api/appointments",
-        json={
-            "title": "Check-up",
-            "starts_at": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
-        },
+        json=appt_payload(title="Check-up"),
         headers=h,
     )
     freeze_clock(datetime(2026, 12, 17, 8, 30))

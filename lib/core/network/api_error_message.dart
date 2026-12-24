@@ -20,6 +20,9 @@ String describeApiError(Object error) {
       'refill_in_use' =>
         'Part of this refill is already used. Correct the current stock first.',
       'stock_limit' => 'Stock cannot be more than 100000.',
+      'duplicate_appointment' => 'This appointment has already been saved.',
+      'appointment_not_due' =>
+        'A visit can be marked completed only on or after its day.',
       _ => null,
     };
     if (dose != null) return dose;

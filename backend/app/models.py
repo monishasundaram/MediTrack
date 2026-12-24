@@ -486,3 +486,24 @@ class Document(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class SyncOperation(Base):
+    """Idempotency receipt for a client operation submitted during offline sync."""
+
+    __tablename__ = "sync_operations"
+    __table_args__ = (
+        UniqueConstraint("user_id", "operation_id", name="uq_sync_operation_user_id"),
+        Index("ix_sync_operations_user_created", "user_id", "created_at"),
+        CheckConstraint("status IN ('processing','applied','rejected')", name="ck_sync_operations_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    operation_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    operation_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="processing")
+    result: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

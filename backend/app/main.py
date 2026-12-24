@@ -17,6 +17,7 @@ from app.routers import (
     medications,
     notifications,
     stock,
+    sync,
     users,
     web,
 )
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(documents.router)
     app.include_router(family.router)
     app.include_router(stock.router)
+    app.include_router(sync.router)
     app.include_router(web.router)
 
     @app.get("/health", tags=["meta"])

@@ -117,6 +117,28 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
               AppCard(
+                onTap: () => context.push('/medicine-search'),
+                child: const Row(
+                  children: [
+                    Icon(Icons.medical_information_outlined,
+                        color: AppColors.secondary),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Medicine intelligence',
+                              style: TextStyle(fontWeight: FontWeight.w600)),
+                          SizedBox(height: 3),
+                          Text('Search trusted medicine references and safety labels'),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+              AppCard(
                 onTap: () => context.push('/offline-sync'),
                 child: const Row(
                   children: [

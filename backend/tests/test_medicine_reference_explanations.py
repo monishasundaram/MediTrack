@@ -24,13 +24,29 @@ def test_explanation_requires_authentication(client):
     assert response.status_code == 401
 
 
+def test_explanation_requires_explicit_consent(client):
+    from tests.helpers import register
+    headers = register(client)
+
+    missing = client.post("/api/medicine-reference/explain",
+                          json={"query": "metformin"}, headers=headers)
+    assert missing.status_code == 403
+    assert missing.json()["detail"] == "medicine_ai_consent_required"
+
+    declined = client.post("/api/medicine-reference/explain",
+                           json={"query": "metformin", "consent": False},
+                           headers=headers)
+    assert declined.status_code == 403
+    assert declined.json()["detail"] == "medicine_ai_consent_required"
+
+
 def test_explanation_requires_public_evidence(client, monkeypatch):
     async def no_evidence(*args, **kwargs):
         return _search_result()
     monkeypatch.setattr(explanations, "search_medicine_reference", no_evidence)
     from tests.helpers import register
     response = client.post("/api/medicine-reference/explain",
-                           json={"query": "metformin"}, headers=register(client))
+                           json={"query": "metformin", "consent": True}, headers=register(client))
     assert response.status_code == 422
     assert response.json()["detail"] == "insufficient_reference_data"
 
@@ -56,7 +72,7 @@ def test_explanation_response_has_source_citations(client, monkeypatch):
     monkeypatch.setattr(explanations, "_request_explanation", explanation)
     from tests.helpers import register
     response = client.post("/api/medicine-reference/explain",
-                           json={"query": "metformin"}, headers=register(client))
+                           json={"query": "metformin", "consent": True}, headers=register(client))
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["citations"][0]["source_id"] == "rxnorm"

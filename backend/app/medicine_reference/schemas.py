@@ -73,6 +73,9 @@ class MedicineExplanationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     query: str = Field(min_length=2, max_length=100)
+    # Explicit acknowledgement is required before any public reference text is
+    # forwarded to the configured external AI provider.
+    consent: bool = False
 
 
 class ExplanationPointOut(BaseModel):

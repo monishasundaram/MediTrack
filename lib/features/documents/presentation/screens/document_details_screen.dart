@@ -140,6 +140,18 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
                   icon: const Icon(Icons.visibility_outlined),
                   label: const Text(HealthStrings.preview),
                 ),
+                if (d.category == DocumentCategory.prescription) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => context.push(
+                              '${AppRoutes.medicineSearch}?documentId=${d.id}',
+                            ),
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    label: const Text('Review prescription with OCR'),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: _busy ? null : () => _download(d),

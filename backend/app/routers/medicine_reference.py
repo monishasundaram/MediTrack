@@ -72,7 +72,10 @@ async def explain_medicine(
     payload: MedicineExplanationRequest,
     _user: User = Depends(get_current_user),
 ) -> MedicineExplanationOut:
-    """Explain retrieved public reference material; no patient records are accessed."""
+    """Explain retrieved public reference material after explicit user consent."""
+    if payload.consent is not True:
+        raise AppError(403, "medicine_ai_consent_required",
+                       "Explicit consent is required before sending public reference material to the AI provider.")
     cleaned = "".join(ch for ch in payload.query if ch >= " " and ch != "\x7f").strip()
     if len(cleaned) < 2:
         raise AppError(422, "validation_error",

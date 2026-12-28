@@ -28,6 +28,7 @@ import '../../features/medications/presentation/screens/add_medicine_screen.dart
 import '../../features/medications/presentation/screens/edit_medicine_screen.dart';
 import '../../features/medications/presentation/screens/medicine_details_screen.dart';
 import '../../features/medications/presentation/screens/medicines_screen.dart';
+import '../../features/medicine_intelligence/presentation/medicine_intelligence_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/sync/presentation/offline_sync_screen.dart';
@@ -357,7 +358,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.medicineSearch,
         // PLACEHOLDER: the AI medicine search module is built separately.
-        builder: (_, _) => const ComingSoonScreen(title: 'AI Medicine Search'),
+        builder: (_, state) => MedicineIntelligenceScreen(
+          documentId: state.uri.queryParameters['documentId'],
+        ),
       ),
     ],
   );

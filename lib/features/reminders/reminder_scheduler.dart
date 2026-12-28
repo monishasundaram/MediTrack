@@ -48,7 +48,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     try {
       await (_ready ??= _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@drawable/ic_notification'),
         ),
         onDidReceiveNotificationResponse: (r) => _onTap?.call(r.payload),
       ));

@@ -1,9 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error_message.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/state_views.dart';
 import '../data/medicine_intelligence_repository.dart';
+
+enum _Op { search, safety, explain, ocr }
 
 class MedicineIntelligenceScreen extends ConsumerStatefulWidget {
   const MedicineIntelligenceScreen({super.key, this.documentId});
@@ -15,21 +20,34 @@ class MedicineIntelligenceScreen extends ConsumerStatefulWidget {
 }
 
 class _MedicineIntelligenceScreenState
-    extends ConsumerState<MedicineIntelligenceScreen> {
+    extends ConsumerState<MedicineIntelligenceScreen>
+    with SingleTickerProviderStateMixin {
   final _query = TextEditingController();
   final _reviewedName = TextEditingController();
+  final _ocrText = TextEditingController();
+  late final TabController _tabs = TabController(length: 3, vsync: this)
+    ..addListener(() => setState(() {}));
+
   Map<String, dynamic>? _search;
   Map<String, dynamic>? _safety;
   Map<String, dynamic>? _explanation;
   Map<String, dynamic>? _ocr;
-  Map<String, dynamic>? _prescriptionSearch;
-  bool _busy = false;
-  String? _error;
+
+  /// The medicine name each result belongs to, so an edited search box can
+  /// never make old results look like they are about another medicine.
+  final Map<_Op, String> _resultFor = {};
+  final Map<_Op, String> _errors = {};
+  final Map<_Op, VoidCallback> _retries = {};
+  _Op? _running;
+
+  bool get _busy => _running != null;
 
   @override
   void dispose() {
+    _tabs.dispose();
     _query.dispose();
     _reviewedName.dispose();
+    _ocrText.dispose();
     super.dispose();
   }
 
@@ -40,69 +58,125 @@ class _MedicineIntelligenceScreenState
       ..showSnackBar(SnackBar(content: Text(value)));
   }
 
-  Future<void> _run(Future<Map<String, dynamic>> Function() action,
-      void Function(Map<String, dynamic>) save) async {
-    final value = _query.text.trim();
-    if (value.length < 2) {
-      _message('Enter at least 2 characters.');
-      return;
-    }
-    setState(() { _busy = true; _error = null; });
+  /// Runs one request at a time and records its result or error.
+  Future<void> _perform(
+    _Op op,
+    Future<Map<String, dynamic>> Function() action,
+    void Function(Map<String, dynamic>) save,
+    VoidCallback retry,
+  ) async {
+    if (_busy) return;
+    setState(() {
+      _running = op;
+      _errors.remove(op);
+      _retries[op] = retry;
+    });
     try {
       final result = await action();
       if (mounted) setState(() => save(result));
     } catch (e) {
-      if (mounted) setState(() => _error = describeApiError(e));
+      if (mounted) setState(() => _errors[op] = describeApiError(e));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _running = null);
     }
   }
 
+  String? _validQuery() {
+    final value = _query.text.trim();
+    if (value.length < 2) {
+      _message('Enter at least 2 characters.');
+      return null;
+    }
+    FocusScope.of(context).unfocus();
+    return value;
+  }
+
+  Future<void> _runSearch() async {
+    final name = _validQuery();
+    if (name == null) return;
+    await _perform(
+      _Op.search,
+      () => ref.read(medicineIntelligenceRepositoryProvider).search(name),
+      (v) {
+        _search = v;
+        _resultFor[_Op.search] = name;
+      },
+      _runSearch,
+    );
+  }
+
+  Future<void> _runSafety() async {
+    final name = _validQuery();
+    if (name == null) return;
+    await _perform(
+      _Op.safety,
+      () => ref.read(medicineIntelligenceRepositoryProvider).safety(name),
+      (v) {
+        _safety = v;
+        _resultFor[_Op.safety] = name;
+      },
+      _runSafety,
+    );
+  }
+
   Future<void> _explain() async {
+    if (_busy) return;
+    final name = _validQuery();
+    if (name == null) return;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Send public reference data to AI?'),
-        content: const Text(
-          'If you continue, the medicine name you entered and retrieved public '
-          'reference excerpts will be sent to the configured external AI service. '
-          'Your prescription, medication list, account details and health records '
-          'are not sent. The explanation is informational, not medical advice.',
+        content: const SingleChildScrollView(
+          child: Text(
+            'If you continue, the medicine name you entered and retrieved '
+            'public reference excerpts will be sent to the configured external '
+            'AI service. Your prescription, medication list, account details '
+            'and health records are not sent. The explanation is '
+            'informational, not medical advice.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('I agree, continue')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('I agree, continue'),
+          ),
         ],
       ),
     );
     if (accepted != true || !mounted) return;
-    await _run(
-      () => ref.read(medicineIntelligenceRepositoryProvider)
-          .explain(_query.text.trim(), consent: true),
-      (v) => _explanation = v,
+    await _perform(
+      _Op.explain,
+      () => ref
+          .read(medicineIntelligenceRepositoryProvider)
+          .explain(name, consent: true),
+      (v) {
+        _explanation = v;
+        _resultFor[_Op.explain] = name;
+      },
+      _explain,
     );
   }
 
   Future<void> _extract() async {
     final id = widget.documentId;
     if (id == null) return;
-    setState(() { _busy = true; _error = null; });
-    try {
-      final result = await ref.read(medicineIntelligenceRepositoryProvider)
-          .extractPrescription(id);
-      if (mounted) {
-        setState(() {
-          _ocr = result;
-          _reviewedName.text = '';
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _error = describeApiError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await _perform(
+      _Op.ocr,
+      () => ref
+          .read(medicineIntelligenceRepositoryProvider)
+          .extractPrescription(id),
+      (v) {
+        _ocr = v;
+        _ocrText.text = v['extracted_text']?.toString() ?? '';
+        _reviewedName.clear();
+      },
+      _extract,
+    );
   }
 
   Future<void> _searchReviewedName() async {
@@ -112,159 +186,351 @@ class _MedicineIntelligenceScreenState
       _message('Review and enter a medicine name first.');
       return;
     }
-    setState(() { _busy = true; _error = null; });
-    try {
-      final result = await ref.read(medicineIntelligenceRepositoryProvider)
-          .searchReviewedPrescription(id, name);
-      if (mounted) {
-        setState(() {
-          _prescriptionSearch = result;
-          _query.text = name;
-          _search = result;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _error = describeApiError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    FocusScope.of(context).unfocus();
+    await _perform(
+      _Op.search,
+      () => ref
+          .read(medicineIntelligenceRepositoryProvider)
+          .searchReviewedPrescription(id, name),
+      (v) {
+        _query.text = name;
+        _search = v;
+        _resultFor[_Op.search] = name;
+      },
+      _searchReviewedName,
+    );
+  }
+
+  void _submit() {
+    switch (_tabs.index) {
+      case 0:
+        _runSearch();
+      case 1:
+        _runSafety();
+      default:
+        _explain();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text('Medicine intelligence',
-            style: theme.textTheme.headlineSmall),
+        backgroundColor: Colors.transparent,
+        title: Text(
+          'Medicine intelligence',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            const _Notice(),
-            const SizedBox(height: 16),
             TextField(
               controller: _query,
               textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _run(
-                () => ref.read(medicineIntelligenceRepositoryProvider)
-                    .search(_query.text.trim()),
-                (v) => _search = v,
-              ),
+              onSubmitted: (_) => _submit(),
               decoration: const InputDecoration(
                 labelText: 'Medicine name',
                 hintText: 'Enter generic or brand name',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.medication_outlined),
               ),
             ),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: _busy ? null : () => _run(
-                () => ref.read(medicineIntelligenceRepositoryProvider)
-                    .search(_query.text.trim()),
-                (v) => _search = v,
-              ),
-              icon: const Icon(Icons.search),
-              label: const Text('Search references'),
-            ),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _run(
-                () => ref.read(medicineIntelligenceRepositoryProvider)
-                    .safety(_query.text.trim()),
-                (v) => _safety = v,
-              ),
-              icon: const Icon(Icons.health_and_safety_outlined),
-              label: const Text('View safety information'),
-            ),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _explain,
-              icon: const Icon(Icons.auto_awesome_outlined),
-              label: const Text('Explain with AI (optional)'),
-            ),
-            if (_busy) const LinearProgressIndicator(),
-            if (_error != null) _ErrorCard(_error!),
-            if (_search != null) _SearchResults(data: _search!),
-            if (_safety != null) _SafetyResults(data: _safety!),
-            if (_explanation != null) _ExplanationResults(data: _explanation!),
-            if (widget.documentId != null) ...[
-              const SizedBox(height: 24),
-              Text('Prescription text review',
-                  style: theme.textTheme.titleLarge),
-              const Text('OCR runs locally on the server. Extracted text must '
-                  'be reviewed manually; no medicine or dose is created.'),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _extract,
-                icon: const Icon(Icons.document_scanner_outlined),
-                label: const Text('Extract prescription text'),
-              ),
-              if (_ocr != null) ...[
-                Text('Status: ${_ocr!['status'] ?? 'unknown'}'),
-                TextFormField(
-                  initialValue: _ocr!['extracted_text']?.toString() ?? '',
-                  minLines: 5,
-                  maxLines: 12,
-                  decoration: const InputDecoration(
-                    labelText: 'Review extracted text',
-                    alignLabelWithHint: true,
-                  ),
-                  onChanged: (v) {
-                    // Keep editable OCR text transient and separate from the
-                    // medicine name that the user explicitly verifies below.
-                    _ocr = {..._ocr!, 'extracted_text': v};
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _reviewedName,
-                  decoration: const InputDecoration(
-                    labelText: 'Medicine name you have verified',
-                    helperText: 'Enter the name yourself after reviewing OCR.',
-                  ),
-                ),
-                FilledButton(
-                  onPressed: _busy ? null : _searchReviewedName,
-                  child: const Text('Search this reviewed name'),
-                ),
+            const SizedBox(height: 12),
+            TabBar(
+              controller: _tabs,
+              labelColor: AppColors.primary,
+              unselectedLabelColor: AppColors.secondary,
+              indicatorColor: AppColors.primary,
+              dividerColor: AppColors.accent,
+              tabs: const [
+                Tab(text: 'References'),
+                Tab(text: 'Safety'),
+                Tab(text: 'AI explain'),
               ],
-              if (_prescriptionSearch != null)
-                _SearchResults(data: _prescriptionSearch!),
-            ],
-            const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 16),
+            ...switch (_tabs.index) {
+              0 => _referencesTab(),
+              1 => _safetyTab(),
+              _ => _explainTab(),
+            },
           ],
         ),
       ),
     );
   }
+
+  /// Button, progress, error and "results for" line shared by the three tabs.
+  List<Widget> _actionArea(
+    _Op op, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) => [
+    FilledButton.icon(
+      onPressed: _busy ? null : onPressed,
+      icon: Icon(icon),
+      label: Text(label),
+    ),
+    const SizedBox(height: 12),
+    if (_running == op) const LinearProgressIndicator(),
+    if (_errors[op] != null)
+      _ErrorCard(message: _errors[op]!, onRetry: _busy ? null : _retries[op]),
+    if (_resultFor[op] != null)
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(
+          'Showing results for “${_resultFor[op]}”',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+  ];
+
+  List<Widget> _referencesTab() => [
+    const _Notice(
+      'Informational references only. Sources are primarily U.S.-based and do '
+      'not establish approval or availability in India. Do not start, stop or '
+      'change a medicine based on these results.',
+    ),
+    if (widget.documentId != null) ...[_ocrCard(), const SizedBox(height: 12)],
+    ..._actionArea(
+      _Op.search,
+      icon: Icons.search,
+      label: 'Search references',
+      onPressed: _runSearch,
+    ),
+    if (_search != null)
+      _SearchResults(data: _search!)
+    else if (_running != _Op.search && _errors[_Op.search] == null)
+      const EmptyStateView(
+        compact: true,
+        icon: Icons.menu_book_outlined,
+        title: 'Look up a medicine',
+        message: 'Search by generic or brand name to see public references.',
+      ),
+  ];
+
+  List<Widget> _safetyTab() => [
+    const _Notice(
+      'Safety labels can be incomplete. Missing information does not mean a '
+      'medicine is safe. Ask a doctor or pharmacist before acting on it.',
+    ),
+    ..._actionArea(
+      _Op.safety,
+      icon: Icons.health_and_safety_outlined,
+      label: 'View safety information',
+      onPressed: _runSafety,
+    ),
+    if (_safety != null)
+      _SafetyResults(data: _safety!)
+    else if (_running != _Op.safety && _errors[_Op.safety] == null)
+      const EmptyStateView(
+        compact: true,
+        icon: Icons.health_and_safety_outlined,
+        title: 'No safety information loaded',
+        message: 'Enter a medicine name, then tap the button above.',
+      ),
+  ];
+
+  List<Widget> _explainTab() => [
+    const _Notice(
+      'AI output can be incomplete or incorrect. Verify it against the cited '
+      'sources. This is not medical advice.',
+    ),
+    ..._actionArea(
+      _Op.explain,
+      icon: Icons.auto_awesome_outlined,
+      label: 'Explain with AI',
+      onPressed: _explain,
+    ),
+    if (_explanation != null)
+      _ExplanationResults(data: _explanation!)
+    else if (_running != _Op.explain && _errors[_Op.explain] == null)
+      const EmptyStateView(
+        compact: true,
+        icon: Icons.auto_awesome_outlined,
+        title: 'Optional AI explanation',
+        message: 'You will be asked for consent before anything is sent.',
+      ),
+  ];
+
+  Widget _ocrCard() => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Prescription text review',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'OCR runs locally on the server. Extracted text must be reviewed '
+          'manually; no medicine or dose is created.',
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _extract,
+          icon: const Icon(Icons.document_scanner_outlined),
+          label: const Text('Extract prescription text'),
+        ),
+        if (_running == _Op.ocr) const LinearProgressIndicator(),
+        if (_errors[_Op.ocr] != null)
+          _ErrorCard(
+            message: _errors[_Op.ocr]!,
+            onRetry: _busy ? null : _retries[_Op.ocr],
+          ),
+        if (_ocr != null) ...[
+          const SizedBox(height: 8),
+          Text('Status: ${_ocr!['status'] ?? 'unknown'}'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _ocrText,
+            minLines: 4,
+            maxLines: 10,
+            decoration: const InputDecoration(
+              labelText: 'Review extracted text',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _reviewedName,
+            decoration: const InputDecoration(
+              labelText: 'Medicine name you have verified',
+              helperText: 'Enter the name yourself after reviewing OCR.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _busy ? null : _searchReviewedName,
+            child: const Text('Search this reviewed name'),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
+List<Map<dynamic, dynamic>> _maps(Object? value) =>
+    value is List ? value.whereType<Map>().toList() : const [];
+
+List<String> _strings(Object? value) =>
+    value is List ? value.map((v) => v.toString()).toList() : const [];
+
 class _Notice extends StatelessWidget {
-  const _Notice();
+  const _Notice(this.message);
+  final String message;
+
   @override
-  Widget build(BuildContext context) => Card(
-    color: AppColors.accent,
-    child: const Padding(
-      padding: EdgeInsets.all(14),
-      child: Text(
-        'Informational references only. Sources are primarily U.S.-based and '
-        'do not establish approval or availability in India. Do not start, stop '
-        'or change a medicine based on these results.',
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: AppCard(
+      color: AppColors.accent,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message)),
+        ],
       ),
     ),
   );
 }
 
 class _ErrorCard extends StatelessWidget {
-  const _ErrorCard(this.message);
+  const _ErrorCard({required this.message, required this.onRetry});
   final String message;
+  final VoidCallback? onRetry;
+
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Text(message, style: const TextStyle(color: AppColors.error)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message, style: const TextStyle(color: AppColors.error)),
+          TextButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
     ),
   );
+}
+
+/// One white card with the spacing used by every result.
+class _Block extends StatelessWidget {
+  const _Block({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
+}
+
+class _SourceStatus extends StatelessWidget {
+  const _SourceStatus(this.source);
+  final Map<dynamic, dynamic> source;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = source['status']?.toString() ?? 'unknown';
+    final ok = const {'ok', 'available', 'success'}
+        .contains(status.toLowerCase());
+    final details = [
+      status,
+      source['jurisdiction']?.toString() ?? 'Jurisdiction not supplied',
+      if (source['message'] != null) source['message'].toString(),
+      if (source['retrieved_at'] != null)
+        'Retrieved: ${source['retrieved_at']}',
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            ok ? Icons.check_circle_outline : Icons.info_outline,
+            size: 20,
+            color: AppColors.secondary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  source['source_name']?.toString() ?? 'Source',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(details.join(' • ')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Record {
+  const _Record(this.kind, this.title, this.detail, this.url);
+  final String kind, title, detail;
+  final String? url;
 }
 
 class _SearchResults extends StatelessWidget {
@@ -273,70 +539,141 @@ class _SearchResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sources = data['sources'] is List ? data['sources'] as List : [];
-    final concepts = data['concepts'] is List ? data['concepts'] as List : [];
-    final labels = data['dailymed_labels'] is List
-        ? data['dailymed_labels'] as List : [];
-    final fda = data['fda_labels'] is List ? data['fda_labels'] as List : [];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: 18),
-      Text('Reference results', style: Theme.of(context).textTheme.titleLarge),
-      for (final item in concepts) _RecordCard(
-        title: item['name']?.toString() ?? 'Medicine concept',
-        subtitle: '${item['term_type'] ?? ''} • ${item['source_name'] ?? ''}',
-        url: item['source_url']?.toString(),
-      ),
-      for (final item in labels) _RecordCard(
-        title: item['title']?.toString() ?? 'DailyMed label',
-        subtitle: '${item['source_name'] ?? ''} • ${item['jurisdiction'] ?? ''}',
-        url: item['label_url']?.toString(),
-      ),
-      for (final item in fda) _RecordCard(
-        title: ((item['brand_names'] as List?) ?? const []).join(', ').isEmpty
-            ? ((item['generic_names'] as List?) ?? const []).join(', ')
-            : ((item['brand_names'] as List?) ?? const []).join(', '),
-        subtitle: '${item['source_name'] ?? 'FDA'} • ${item['jurisdiction'] ?? ''}',
-        url: item['source_url']?.toString(),
-      ),
-      const Text('Source availability'),
-      for (final source in sources)
-        ListTile(
-          dense: true,
-          title: Text(source['source_name']?.toString() ?? 'Source'),
-          subtitle: Text('${source['status']} • ${source['message'] ?? source['jurisdiction'] ?? ''}'),
+    final sources = _maps(data['sources']);
+    final groups = <String, List<_Record>>{};
+    final jurisdictions = <String, String>{
+      for (final s in sources)
+        if (s['jurisdiction'] != null)
+          s['source_name']?.toString() ?? 'Source':
+              s['jurisdiction'].toString(),
+    };
+
+    void add(Map item, String fallbackSource, _Record record) {
+      final name = item['source_name']?.toString() ?? fallbackSource;
+      if (item['jurisdiction'] != null) {
+        jurisdictions[name] = item['jurisdiction'].toString();
+      }
+      (groups[name] ??= []).add(record);
+    }
+
+    for (final item in _maps(data['concepts'])) {
+      add(
+        item,
+        'Source',
+        _Record(
+          'Medicine concept',
+          item['name']?.toString() ?? 'Medicine concept',
+          item['term_type']?.toString() ?? '',
+          item['source_url']?.toString(),
         ),
-      if (concepts.isEmpty && labels.isEmpty && fda.isEmpty)
-        const Text('No reference records were returned by the available sources.'),
-      if (data['disclaimer'] != null) Text(data['disclaimer'].toString()),
-    ]);
+      );
+    }
+    for (final item in _maps(data['dailymed_labels'])) {
+      add(
+        item,
+        'DailyMed',
+        _Record(
+          'Reference label',
+          item['title']?.toString() ?? 'DailyMed label',
+          '',
+          item['label_url']?.toString(),
+        ),
+      );
+    }
+    for (final item in _maps(data['fda_labels'])) {
+      final brands = _strings(item['brand_names']).join(', ');
+      final generics = _strings(item['generic_names']).join(', ');
+      add(
+        item,
+        'FDA',
+        _Record(
+          'Reference label',
+          brands.isNotEmpty
+              ? brands
+              : (generics.isNotEmpty ? generics : 'FDA label'),
+          brands.isNotEmpty ? generics : '',
+          item['source_url']?.toString(),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (groups.isEmpty)
+          const EmptyStateView(
+            compact: true,
+            icon: Icons.search_off,
+            title: 'No records found',
+            message:
+                'No reference records were returned by the available sources.',
+          ),
+        for (final group in groups.entries) ...[
+          SectionHeader(group.key),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              jurisdictions[group.key] ?? 'Jurisdiction not supplied',
+              style: const TextStyle(color: AppColors.secondary),
+            ),
+          ),
+          for (final record in group.value)
+            _Block(
+              children: [
+                Text(
+                  record.kind,
+                  style: const TextStyle(color: AppColors.secondary),
+                ),
+                Text(
+                  record.title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (record.detail.isNotEmpty) Text(record.detail),
+                if (record.url != null) _SourceLink(record.url!),
+              ],
+            ),
+        ],
+        if (sources.isNotEmpty) ...[
+          const SectionHeader('Source availability'),
+          _Block(children: [for (final s in sources) _SourceStatus(s)]),
+        ],
+        if (data['disclaimer'] != null) Text(data['disclaimer'].toString()),
+      ],
+    );
   }
 }
 
-class _RecordCard extends StatelessWidget {
-  const _RecordCard({required this.title, required this.subtitle, this.url});
-  final String title, subtitle;
-  final String? url;
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.open_in_new),
-      onTap: url == null ? null : () => _showSource(context, url!),
-    ),
-  );
-}
+/// Shows the address so it can be copied; the app has no browser launcher.
+class _SourceLink extends StatelessWidget {
+  const _SourceLink(this.url);
+  final String url;
 
-void _showSource(BuildContext context, String url) {
-  showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Reference URL'),
-      content: SelectableText(url),
-      actions: [TextButton(
-        onPressed: () => Navigator.pop(ctx),
-        child: const Text('Close'),
-      )],
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      icon: const Icon(Icons.open_in_new, size: 18),
+      label: const Text('View source link'),
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Reference URL'),
+          content: SelectableText(url),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: url));
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Copy link'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }
@@ -344,59 +681,71 @@ void _showSource(BuildContext context, String url) {
 class _SafetyResults extends StatelessWidget {
   const _SafetyResults({required this.data});
   final Map<String, dynamic> data;
+
   @override
   Widget build(BuildContext context) {
+    final sources = _maps(data['sources']);
     final sections = [
-      ('Side effects', data['side_effects']),
-      ('Serious warnings', data['serious_warnings']),
-      ('Precautions', data['precautions']),
-      ('Contraindications', data['contraindications']),
+      ('Serious warnings', data['serious_warnings'], Icons.warning_amber),
+      ('Contraindications', data['contraindications'], Icons.block),
+      ('Side effects', data['side_effects'], Icons.sick_outlined),
+      ('Precautions', data['precautions'], Icons.shield_outlined),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: 18),
-      Text('Safety information', style: Theme.of(context).textTheme.titleLarge),
-      for (final source in (data['sources'] as List? ?? const []))
-        Card(
-          child: ListTile(
-            dense: true,
-            title: Text(source['source_name']?.toString() ?? 'Source'),
-            subtitle: Text(
-              '${source['status'] ?? 'unknown'} • '
-              '${source['jurisdiction'] ?? 'Jurisdiction not supplied'}'
-              '${source['message'] == null ? '' : '\n${source['message']}'}'
-              '${source['retrieved_at'] == null ? '' : '\nRetrieved: ${source['retrieved_at']}'}',
-            ),
-          ),
-        ),
-      for (final section in sections) ...[
-        Text(section.$1, style: Theme.of(context).textTheme.titleMedium),
-        if (section.$2 is List && (section.$2 as List).isNotEmpty)
-          for (final entry in section.$2 as List)
-            Card(child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(entry['title']?.toString() ?? section.$1),
-                  for (final paragraph in (entry['content'] as List? ?? const []))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(paragraph.toString()),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (title, value, icon) in sections) ...[
+          SectionHeader(title),
+          if (_maps(value).isEmpty)
+            const _Block(
+              children: [
+                Text(
+                  'No section was returned. This does not mean there are no '
+                  'risks.',
+                ),
+              ],
+            )
+          else
+            for (final entry in _maps(value))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AppCard(
+                  padding: EdgeInsets.zero,
+                  child: ExpansionTile(
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    initiallyExpanded:
+                        title == 'Serious warnings' ||
+                        title == 'Contraindications',
+                    leading: Icon(icon, color: AppColors.secondary),
+                    title: Text(entry['title']?.toString() ?? title),
+                    subtitle: Text(
+                      '${entry['source_name'] ?? 'Source'} • '
+                      '${entry['jurisdiction'] ?? 'Jurisdiction not supplied'}',
                     ),
-                  Text('${entry['source_name']} • ${entry['jurisdiction']}'),
-                  SelectableText(entry['source_url']?.toString() ?? ''),
-                ],
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final paragraph in _strings(entry['content']))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(paragraph),
+                        ),
+                      if (entry['source_url'] != null)
+                        _SourceLink(entry['source_url'].toString()),
+                    ],
+                  ),
+                ),
               ),
-            ))
-        else
-          const Padding(
-            padding: EdgeInsets.only(bottom: 10),
-            child: Text('No section was returned. This does not mean there are no risks.'),
-          ),
+        ],
+        if (sources.isNotEmpty) ...[
+          const SectionHeader('Source information'),
+          _Block(children: [for (final s in sources) _SourceStatus(s)]),
+        ],
+        for (final item in _strings(data['limitations'])) Text('• $item'),
+        if (data['disclaimer'] != null) Text(data['disclaimer'].toString()),
       ],
-      for (final item in (data['limitations'] as List? ?? const []))
-        Text('• ${item.toString()}'),
-      if (data['disclaimer'] != null) Text(data['disclaimer'].toString()),
-    ]);
+    );
   }
 }
 
@@ -405,49 +754,60 @@ class _ExplanationResults extends StatelessWidget {
   final Map<String, dynamic> data;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('AI explanation', style: Theme.of(context).textTheme.titleLarge),
-        Text(data['summary']?.toString() ?? ''),
-        for (final point in (data['points'] as List? ?? const []))
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              '• ${point['text']} '
-              '[Sources: ${(point['source_ids'] as List? ?? const []).join(', ')}]',
-            ),
-          ),
-        if ((data['citations'] as List? ?? const []).isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Source citations',
-              style: Theme.of(context).textTheme.titleMedium),
-          for (final citation in data['citations'] as List)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(citation['source_name']?.toString() ?? 'Source'),
-                    Text(citation['jurisdiction']?.toString() ??
-                        'Jurisdiction not supplied'),
-                    if (citation['retrieved_at'] != null)
-                      Text('Retrieved: ${citation['retrieved_at']}'),
-                    if (citation['url'] != null)
-                      SelectableText(citation['url'].toString()),
-                  ],
+  Widget build(BuildContext context) {
+    final summary = data['summary']?.toString() ?? '';
+    final points = _maps(data['points']);
+    final citations = _maps(data['citations']);
+    if (summary.isEmpty && points.isEmpty) {
+      return const EmptyStateView(
+        compact: true,
+        icon: Icons.search_off,
+        title: 'No explanation returned',
+        message: 'Check the Safety and References tabs instead.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (summary.isNotEmpty) ...[
+          const SectionHeader('AI summary'),
+          _Block(children: [Text(summary)]),
+        ],
+        if (points.isNotEmpty) ...[
+          const SectionHeader('Important points'),
+          for (final point in points)
+            _Block(
+              children: [
+                Text(point['text']?.toString() ?? ''),
+                const SizedBox(height: 6),
+                Text(
+                  'Sources: ${_strings(point['source_ids']).join(', ')}',
+                  style: const TextStyle(color: AppColors.secondary),
                 ),
-              ),
+              ],
             ),
         ],
-        const SizedBox(height: 8),
-        const Text(
-          'AI output can be incomplete or incorrect. Verify the cited source '
-          'material. This is not medical advice.',
-        ),
-      ]),
-    ),
-  );
+        if (citations.isNotEmpty) ...[
+          const SectionHeader('Source citations'),
+          for (final citation in citations)
+            _Block(
+              children: [
+                Text(
+                  citation['source_name']?.toString() ?? 'Source',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  citation['jurisdiction']?.toString() ??
+                      'Jurisdiction not supplied',
+                ),
+                if (citation['retrieved_at'] != null)
+                  Text('Retrieved: ${citation['retrieved_at']}'),
+                if (citation['url'] != null)
+                  _SourceLink(citation['url'].toString()),
+              ],
+            ),
+        ],
+      ],
+    );
+  }
 }

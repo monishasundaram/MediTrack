@@ -1,0 +1,237 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/constants/app_info.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/constants/health_strings.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../profile/presentation/widgets/logout_button.dart';
+import '../../../profile/presentation/widgets/menu_tile.dart';
+import '../../../reminders/reminder_coordinator.dart';
+import '../../../reminders/reminder_scheduler.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      title: Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
+    ),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        children: [
+          const SectionHeader('Notifications and reminders'),
+          const _ReminderCard(),
+          const SizedBox(height: 10),
+          MenuTile(
+            icon: Icons.inbox_outlined,
+            title: 'Notification inbox',
+            subtitle: 'See your MediTrack notifications',
+            onTap: () => context.push(AppRoutes.notifications),
+          ),
+          const SectionHeader('Privacy and security'),
+          const _Info(
+            Icons.health_and_safety_outlined,
+            'Health information privacy',
+            'Your medicines, appointments and documents are personal. Avoid '
+                'leaving the app open on a shared phone.',
+          ),
+          const _Info(
+            Icons.family_restroom_rounded,
+            'Family sharing and caregiver consent',
+            'Review your sharing consent in Family & Caregivers before and '
+                'after adding people to a circle.',
+          ),
+          const _Info(
+            Icons.lock_outline,
+            'Account security',
+            'Your sign-in token is kept in the phone\'s secure storage. Use a '
+                'password you do not use elsewhere and log out on shared '
+                'devices.',
+          ),
+          const _Info(
+            Icons.medication_outlined,
+            'Medicine data safety',
+            'The AI explanation asks for your consent first and sends the '
+                'medicine name with public reference excerpts, not your health '
+                'records.',
+          ),
+          const SectionHeader('About MediTrack'),
+          const _Info(
+            Icons.favorite_outline,
+            '${AppStrings.appName}  •  Version $appVersion',
+            'MediTrack helps you manage medicines, reminders, appointments, '
+                'health records and family care.',
+          ),
+          const _Info(
+            Icons.medical_information_outlined,
+            'Medical disclaimer',
+            'MediTrack does not give medical advice, diagnosis or treatment. '
+                'Talk to a doctor or pharmacist before changing any medicine. '
+                'In an emergency, contact local emergency services.',
+          ),
+          const SectionHeader('Help and support'),
+          const _Faq(
+            'How do I get reminders?',
+            'Add a medicine with its times and allow notifications above. The '
+                'app schedules upcoming reminders when you sign in or return '
+                'to it.',
+          ),
+          const _Faq(
+            'Why is a reminder late?',
+            'Without exact alarm access, Android may delay reminders. Battery '
+                'saving settings on some phones can also delay them.',
+          ),
+          const _Faq(
+            'Which documents can I upload?',
+            'PDF, JPG and PNG files up to 10 MB.',
+          ),
+          const _Faq(
+            'What happens when I am offline?',
+            'Open Offline sync from your Profile to review saved dose actions '
+                'and synchronize them.',
+          ),
+          const _Faq(
+            'I forgot my password',
+            'Log out, then tap "Forgot Password?" on the login screen.',
+          ),
+          const SectionHeader('Account'),
+          MenuTile(
+            icon: Icons.person_outline,
+            title: HealthStrings.profile,
+            subtitle: 'View your account details',
+            onTap: () => context.go(AppRoutes.profile),
+          ),
+          const SizedBox(height: 8),
+          const LogoutButton(),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ReminderCard extends ConsumerWidget {
+  const _ReminderCard();
+
+  Future<void> _request(BuildContext context, WidgetRef ref) async {
+    final scheduler = ref.read(reminderSchedulerProvider);
+    final coordinator = ref.read(reminderCoordinatorProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await scheduler.requestPermission();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(HealthStrings.remindersSettingsHint)),
+      );
+    }
+    if (context.mounted) ref.invalidate(reminderPermissionProvider);
+    await coordinator.sync();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final permission = ref.watch(reminderPermissionProvider);
+    final value = permission.value;
+    final (notifications, alarms) = switch (value) {
+      ReminderPermission.granted => ('Allowed', 'Enabled'),
+      ReminderPermission.inexact => ('Allowed', 'Not enabled'),
+      ReminderPermission.denied => ('Not allowed', 'Unavailable'),
+      ReminderPermission.unsupported => ('Unavailable', 'Unavailable'),
+      null => ('Checking…', 'Checking…'),
+    };
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _StatusRow('Notification permission', notifications),
+          const SizedBox(height: 8),
+          _StatusRow('Exact alarms', alarms),
+          if (value == ReminderPermission.denied ||
+              value == ReminderPermission.inexact) ...[
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => _request(context, ref),
+              child: Text(
+                value == ReminderPermission.denied
+                    ? 'Allow notifications'
+                    : 'Allow exact alarms',
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusRow extends StatelessWidget {
+  const _StatusRow(this.label, this.value);
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Text(label)),
+      const SizedBox(width: 12),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+    ],
+  );
+}
+
+class _Info extends StatelessWidget {
+  const _Info(this.icon, this.title, this.body);
+  final IconData icon;
+  final String title, body;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.secondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 3),
+                Text(body),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Faq extends StatelessWidget {
+  const _Faq(this.question, this.answer);
+  final String question, answer;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: AppCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(question),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Text(answer)],
+      ),
+    ),
+  );
+}

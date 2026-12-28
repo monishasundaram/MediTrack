@@ -3,36 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/health_strings.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/network/api_error_message.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/state_views.dart';
-import '../../../authentication/presentation/providers/auth_provider.dart';
+import '../../domain/user_profile.dart';
 import '../providers/profile_provider.dart';
+import '../widgets/logout_button.dart';
+import '../widgets/menu_tile.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
-
-  Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(HealthStrings.logoutConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(HealthStrings.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(HealthStrings.logout),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await ref.read(authControllerProvider.notifier).logout();
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,136 +28,112 @@ class ProfileScreen extends ConsumerWidget {
         title: Text(HealthStrings.profile, style: text.headlineSmall),
       ),
       body: SafeArea(
-        child: profile.when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => ErrorRetryView(
-            message: describeApiError(e),
-            onRetry: () => ref.invalidate(userProfileProvider),
-          ),
-          data: (p) => ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              Center(
-                child: CircleAvatar(
-                  radius: 44,
-                  backgroundColor: AppColors.accent,
-                  child: Text(
-                    p.fullName.isEmpty ? '?' : p.fullName[0].toUpperCase(),
-                    style: text.headlineMedium,
-                  ),
-                ),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          children: [
+            // A failed profile request must not hide Settings or Log out.
+            profile.when(
+              skipLoadingOnReload: true,
+              loading: () => const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()),
               ),
-              const SizedBox(height: 12),
-              Center(
-                child: Text(
-                  p.fullName,
-                  style: text.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
+              error: (e, _) => ErrorRetryView(
+                message: describeApiError(e),
+                onRetry: () => ref.invalidate(userProfileProvider),
               ),
-              const SizedBox(height: 24),
-              AppCard(
-                child: Column(
-                  children: [
-                    _Info(Icons.mail_outline_rounded, 'Email', p.email),
-                    _Info(Icons.phone_outlined, 'Phone', p.phone),
-                    _Info(
-                      Icons.calendar_today_outlined,
-                      'Member since',
-                      formatFullDate(p.createdAt),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              AppCard(
-                onTap: () => context.push('/family'),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.family_restroom_rounded,
-                      color: AppColors.secondary,
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Family & Caregivers',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'Manage circles, invitations and sharing consent',
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
-              ),
-              AppCard(
-                onTap: () => context.push('/medicine-search'),
-                child: const Row(
-                  children: [
-                    Icon(Icons.medical_information_outlined,
-                        color: AppColors.secondary),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Medicine intelligence',
-                              style: TextStyle(fontWeight: FontWeight.w600)),
-                          SizedBox(height: 3),
-                          Text('Search trusted medicine references and safety labels'),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
-              ),
-              AppCard(
-                onTap: () => context.push('/offline-sync'),
-                child: const Row(
-                  children: [
-                    Icon(Icons.cloud_sync_outlined, color: AppColors.secondary),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Offline sync',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          SizedBox(height: 3),
-                          Text('Review and synchronize saved dose actions'),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: () => _logout(context, ref),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.secondary),
-                ),
-                icon: const Icon(Icons.logout_rounded),
-                label: const Text(HealthStrings.logout),
-              ),
-            ],
-          ),
+              data: (p) => _Header(p),
+            ),
+            const SectionHeader('Health'),
+            MenuTile(
+              icon: Icons.folder_shared_outlined,
+              title: 'Health Records',
+              subtitle: 'Prescriptions, reports and documents',
+              onTap: () => context.push(AppRoutes.healthRecords),
+            ),
+            MenuTile(
+              icon: Icons.medical_information_outlined,
+              title: 'Medicine intelligence',
+              subtitle: 'Search medicine references and safety labels',
+              onTap: () => context.push(AppRoutes.medicineSearch),
+            ),
+            MenuTile(
+              icon: Icons.family_restroom_rounded,
+              title: 'Family & Caregivers',
+              subtitle: 'Manage circles, invitations and sharing consent',
+              onTap: () => context.push(AppRoutes.family),
+            ),
+            const SectionHeader('App'),
+            MenuTile(
+              icon: Icons.notifications_outlined,
+              title: 'Notifications',
+              subtitle: 'Open your notification inbox',
+              onTap: () => context.push(AppRoutes.notifications),
+            ),
+            MenuTile(
+              icon: Icons.cloud_sync_outlined,
+              title: 'Offline sync',
+              subtitle: 'Review and synchronize saved dose actions',
+              onTap: () => context.push('/offline-sync'),
+            ),
+            MenuTile(
+              icon: Icons.settings_outlined,
+              title: 'Settings',
+              subtitle: 'Reminders, privacy and help',
+              onTap: () => context.push(AppRoutes.settings),
+            ),
+            const SizedBox(height: 14),
+            const LogoutButton(),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.profile);
+  final UserProfile profile;
+
+  String get _initials {
+    final words = profile.fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '?';
+    final first = words.first.characters.first;
+    final last = words.length > 1 ? words.last.characters.first : '';
+    return '$first$last'.toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AppCard(
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 44,
+            backgroundColor: AppColors.accent,
+            child: Text(_initials, style: text.headlineMedium),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            profile.fullName,
+            style: text.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          const Divider(color: AppColors.accent),
+          _Info(Icons.mail_outline_rounded, 'Email', profile.email),
+          _Info(Icons.phone_outlined, 'Phone', profile.phone),
+          _Info(
+            Icons.calendar_today_outlined,
+            'Member since',
+            formatFullDate(profile.createdAt),
+          ),
+        ],
       ),
     );
   }

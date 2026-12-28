@@ -28,6 +28,21 @@ String describeApiError(Object error) {
       'duplicate_appointment' => 'This appointment has already been saved.',
       'appointment_not_due' =>
         'A visit can be marked completed only on or after its day.',
+      'already_a_member' => 'This person is already a member of the circle.',
+      'invitation_pending' =>
+        'An invitation is already waiting for this email. Revoke it to make a new one.',
+      'invitation_email_mismatch' =>
+        'Sign in with the same email address that was invited.',
+      'invitation_not_pending' =>
+        'This invitation was already used, rejected, revoked or has expired.',
+      'invitation_not_found' =>
+        'That invitation code is not correct. Copy only the code.',
+      'invalid_permissions' =>
+        'A viewer cannot manage. Managing also requires viewing.',
+      'insufficient_reference_data' =>
+        'No reference information was found for this name. Try the generic name.',
+      'medicine_ai_unavailable' =>
+        'The AI explanation is unavailable right now. The other tabs still work.',
       _ => null,
     };
     if (dose != null) return dose;

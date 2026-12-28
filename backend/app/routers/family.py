@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app import appointment_service, stock_service
@@ -399,11 +399,11 @@ def update_member(circle_id: uuid.UUID, member_id: uuid.UUID,
         raise AppError(422, "invalid_permissions", "Medication management requires medication viewing.")
     if target.can_manage_appointments and not target.can_view_appointments:
         raise AppError(422, "invalid_permissions", "Appointment management requires appointment viewing.")
+    if (role or target.role) == "VIEWER" and (
+        target.can_manage_medications or target.can_manage_appointments
+    ):
+        raise AppError(422, "invalid_permissions", "A viewer cannot manage medications or appointments.")
     if role:
-        if role == "VIEWER" and (
-            target.can_manage_medications or target.can_manage_appointments
-        ):
-            raise AppError(422, "invalid_permissions", "A viewer cannot manage medications or appointments.")
         target.role = role
     _audit(db, circle_id, user, "member.permissions_updated", "member",
            target.id, target_user_id=target.user_id, role=target.role)
@@ -563,7 +563,7 @@ def manage_shared_medication(circle_id: uuid.UUID, medication_id: uuid.UUID,
                              user: User = Depends(get_current_user),
                              db: Session = Depends(get_db)) -> dict:
     viewer = _member(db, circle_id, user, lock=True)
-    if not viewer.can_manage_medications:
+    if viewer.role == "VIEWER" or not viewer.can_manage_medications:
         raise AppError(403, "family_permission_denied", "You do not have permission to manage medications.")
     med = db.scalar(select(Medication).options(selectinload(Medication.schedules)).where(
         Medication.id == medication_id
@@ -631,7 +631,7 @@ def manage_shared_appointment(circle_id: uuid.UUID, appointment_id: uuid.UUID,
                               db: Session = Depends(get_db),
                               clock: ClientClock = Depends(get_client_clock)) -> dict:
     viewer = _member(db, circle_id, user, lock=True)
-    if not viewer.can_manage_appointments:
+    if viewer.role == "VIEWER" or not viewer.can_manage_appointments:
         raise AppError(403, "family_permission_denied", "You do not have permission to manage appointments.")
     appt = db.scalar(select(Appointment).where(
         Appointment.id == appointment_id
@@ -701,7 +701,11 @@ def shared_adherence(circle_id: uuid.UUID, user: User = Depends(get_current_user
     for person in users:
         total = db.scalar(select(func.count()).select_from(MedicationSchedule)
             .join(Medication, Medication.id == MedicationSchedule.medication_id)
-            .where(Medication.user_id == person.id, Medication.is_active.is_(True))) or 0
+            .where(
+                Medication.user_id == person.id, Medication.is_active.is_(True),
+                Medication.start_date <= today,
+                or_(Medication.end_date.is_(None), Medication.end_date >= today),
+            )) or 0
         logs = db.scalars(select(DoseLog).where(
             DoseLog.user_id == person.id, DoseLog.scheduled_date == today
         )).all()

@@ -74,8 +74,28 @@ class OpenFdaLabel:
     retrieved_at: datetime
 
 
+# The sources are U.S. based and use U.S. names for these medicines.
+_US_NAMES = {
+    "paracetamol": "acetaminophen",
+    "salbutamol": "albuterol",
+    "adrenaline": "epinephrine",
+    "noradrenaline": "norepinephrine",
+    "pethidine": "meperidine",
+    "glibenclamide": "glyburide",
+    "rifampicin": "rifampin",
+    "frusemide": "furosemide",
+    "lignocaine": "lidocaine",
+}
+
+
+def us_name(value: str) -> str:
+    """Collapse extra spaces and translate a known non-U.S. medicine name."""
+    query = " ".join(value.split())
+    return _US_NAMES.get(query.lower(), query)
+
+
 def _clean_query(value: str) -> str:
-    query = _CONTROL_CHARS.sub("", value).strip()
+    query = us_name(_CONTROL_CHARS.sub("", value))
     if len(query) < 2 or len(query) > 100:
         raise ValueError("Medicine search must contain 2 to 100 characters.")
     return query
@@ -269,7 +289,7 @@ class OpenFdaProvider(_JsonProvider):
         limit = _limit(limit, maximum=10)
         escaped = query.replace("\\", "\\\\").replace('"', '\\"')
         search = (
-            f'openfda.generic_name:"{escaped}"+OR+'
+            f'openfda.generic_name:"{escaped}" OR '
             f'openfda.brand_name:"{escaped}"'
         )
         params: dict[str, Any] = {"search": search, "limit": limit}

@@ -6,12 +6,22 @@ No account, prescription, medication schedule, or patient record is read.
 from __future__ import annotations
 
 import json
+import logging
+
 import httpx
 
 from app.config import get_settings
 from app.errors import AppError
+from app.medicine_reference.providers import us_name
 from app.medicine_reference.schemas import ExplanationPointOut, MedicineExplanationOut
 from app.medicine_reference.service import DISCLAIMER, search_medicine_reference
+
+
+logger = logging.getLogger("meditrack.medicine_ai")
+
+# Full FDA labels are very long; AI providers reject or time out on huge requests.
+_MAX_SNIPPET_CHARS = 1500
+_MAX_EVIDENCE_CHARS = 12000
 
 
 def _evidence(search_result):
@@ -19,12 +29,15 @@ def _evidence(search_result):
     def add(source_id, name, url, jurisdiction, retrieved_at, text):
         if not text or not text.strip():
             return
+        room = _MAX_EVIDENCE_CHARS - sum(len(item["text"]) for item in evidence)
+        if room <= 0:
+            return
         if source_id not in {item["source_id"] for item in citations}:
             citations.append({
                 "source_id": source_id, "source_name": name, "url": url,
                 "jurisdiction": jurisdiction, "retrieved_at": retrieved_at.isoformat(),
             })
-        evidence.append({"source_id": source_id, "text": text[:5000]})
+        evidence.append({"source_id": source_id, "text": text[:min(_MAX_SNIPPET_CHARS, room)]})
 
     for item in search_result.concepts:
         add(item.source_id, item.source_name, item.source_url, item.jurisdiction,
@@ -65,7 +78,8 @@ async def _request_explanation(query, evidence, allowed_ids):
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": json.dumps({
-                "medicine_query": query, "public_reference_evidence": evidence,
+                "medicine_query": query, "name_used_by_sources": us_name(query),
+                "public_reference_evidence": evidence,
                 "allowed_source_ids": sorted(allowed_ids),
             })},
         ],
@@ -90,6 +104,9 @@ async def _request_explanation(query, evidence, allowed_ids):
                 raise ValueError("unsupported citation")
         return parsed
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        # Status and error type only: never the key, the request or the reply.
+        status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+        logger.error("AI explanation failed: %s (provider status %s)", type(exc).__name__, status)
         raise AppError(503, "medicine_ai_unavailable",
                        "The explanation service is temporarily unavailable or returned an unusable response.") from exc
 

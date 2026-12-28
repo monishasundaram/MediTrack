@@ -36,9 +36,10 @@ class ApiClient {
       _dio = dio ?? Dio() {
     _dio.options
       ..baseUrl = _baseUrl
-      ..connectTimeout = const Duration(seconds: 10)
+      // A sleeping server can take about a minute to wake up.
+      ..connectTimeout = const Duration(seconds: 75)
       ..sendTimeout = const Duration(seconds: 15)
-      ..receiveTimeout = const Duration(seconds: 20)
+      ..receiveTimeout = const Duration(seconds: 75)
       ..contentType = Headers.jsonContentType
       ..headers['Accept'] = 'application/json';
   }

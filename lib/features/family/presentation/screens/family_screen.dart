@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -76,8 +77,9 @@ class FamilyScreen extends ConsumerWidget {
     );
     controller.dispose();
     if (token == null || token.isEmpty) return;
+    final code = token.replaceAll(RegExp(r'\s'), '');
     try {
-      await ref.read(familyRepositoryProvider).acceptInvitation(token);
+      await ref.read(familyRepositoryProvider).acceptInvitation(code);
       ref.invalidate(familyCirclesProvider);
       ref.invalidate(familyPendingInvitationsProvider);
       if (context.mounted) {
@@ -394,6 +396,12 @@ class FamilyCircleScreen extends ConsumerWidget {
             ),
             actions: [
               TextButton(
+                onPressed: () => Clipboard.setData(
+                  ClipboardData(text: result['token'] as String),
+                ),
+                child: const Text('Copy code'),
+              ),
+              TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Close'),
               ),
@@ -415,9 +423,11 @@ class FamilyCircleScreen extends ConsumerWidget {
     Map<String, dynamic> member,
   ) async {
     var viewMeds = member['can_view_medications'] as bool;
-    var manageMeds = member['can_manage_medications'] as bool;
+    var manageMeds =
+        member['role'] != 'VIEWER' && member['can_manage_medications'] as bool;
     var viewAppointments = member['can_view_appointments'] as bool;
-    var manageAppointments = member['can_manage_appointments'] as bool;
+    var manageAppointments =
+        member['role'] != 'VIEWER' && member['can_manage_appointments'] as bool;
     var viewDocuments = member['can_view_documents'] as bool;
     var viewDependents = member['can_view_dependents'] as bool;
     var viewAdherence = member['can_view_adherence'] as bool;
@@ -443,7 +453,7 @@ class FamilyCircleScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   value: manageMeds,
                   title: const Text('Manage medications'),
-                  onChanged: viewMeds
+                  onChanged: viewMeds && member['role'] != 'VIEWER'
                       ? (v) => setLocal(() => manageMeds = v ?? false)
                       : null,
                 ),
@@ -460,7 +470,7 @@ class FamilyCircleScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   value: manageAppointments,
                   title: const Text('Manage appointments'),
-                  onChanged: viewAppointments
+                  onChanged: viewAppointments && member['role'] != 'VIEWER'
                       ? (v) => setLocal(() => manageAppointments = v ?? false)
                       : null,
                 ),

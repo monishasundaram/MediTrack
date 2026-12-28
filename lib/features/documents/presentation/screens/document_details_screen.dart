@@ -146,8 +146,8 @@ class _DetailsState extends ConsumerState<DocumentDetailsScreen> {
                     onPressed: _busy
                         ? null
                         : () => context.push(
-                              '${AppRoutes.medicineSearch}?documentId=${d.id}',
-                            ),
+                            '${AppRoutes.medicineSearch}?documentId=${d.id}',
+                          ),
                     icon: const Icon(Icons.document_scanner_outlined),
                     label: const Text('Review prescription with OCR'),
                   ),

@@ -232,6 +232,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: AppRoutes.family,
+                builder: (_, _) => const FamilyScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: AppRoutes.profile,
                 builder: (_, _) => const ProfileScreen(),
               ),
@@ -240,7 +248,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      GoRoute(path: AppRoutes.family, builder: (_, _) => const FamilyScreen()),
       GoRoute(
         path: AppRoutes.emergency,
         builder: (_, _) => const EmergencyScreen(),

@@ -490,8 +490,11 @@ class _SourceStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = source['status']?.toString() ?? 'unknown';
-    final ok = const {'ok', 'available', 'success'}
-        .contains(status.toLowerCase());
+    final ok = const {
+      'ok',
+      'available',
+      'success',
+    }.contains(status.toLowerCase());
     final details = [
       status,
       source['jurisdiction']?.toString() ?? 'Jurisdiction not supplied',
@@ -545,8 +548,8 @@ class _SearchResults extends StatelessWidget {
     final jurisdictions = <String, String>{
       for (final s in sources)
         if (s['jurisdiction'] != null)
-          s['source_name']?.toString() ?? 'Source':
-              s['jurisdiction'].toString(),
+          s['source_name']?.toString() ?? 'Source': s['jurisdiction']
+              .toString(),
     };
 
     void add(Map item, String fallbackSource, _Record record) {

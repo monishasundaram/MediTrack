@@ -22,9 +22,8 @@ class EmergencyContactsScreen extends ConsumerWidget {
   const EmergencyContactsScreen({super.key});
 
   Future<void> _edit(BuildContext context, [EmergencyContact? contact]) =>
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => _ContactForm(contact)));
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => _ContactForm(contact)));
 
   Future<void> _run(
     BuildContext context,

@@ -108,136 +108,145 @@ class FamilyScreen extends ConsumerWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-        children: [
-          const Text(
-            'Share care, not passwords. Your health records stay private until you choose what to share.',
-          ),
-          const SizedBox(height: 16),
-          pending.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, _) => const SizedBox.shrink(),
-            data: (items) => items.isEmpty
-                ? const SizedBox.shrink()
-                : AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Invitations waiting for you',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        for (final item in items)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              item['email'] as String? ?? 'Family invitation',
-                            ),
-                            subtitle: Text(
-                              'Role: ${item['role']} · ${item['status']}',
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Enter invitation code',
-                              icon: const Icon(Icons.key_rounded),
-                              onPressed: () => _acceptInvitation(context, ref),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 12),
-          circles.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => ErrorRetryView(
-              message: describeApiError(error),
-              onRetry: () => ref.invalidate(familyCirclesProvider),
+      // The tab stays alive, so pull down to fetch new invitations.
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(familyCirclesProvider);
+          ref.invalidate(familyPendingInvitationsProvider);
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+          children: [
+            const Text(
+              'Share care, not passwords. Your health records stay private until you choose what to share.',
             ),
-            data: (items) => items.isEmpty
-                ? AppCard(
-                    child: Column(
-                      children: [
-                        const Icon(
-                          Icons.family_restroom_rounded,
-                          size: 44,
-                          color: AppColors.secondary,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No family circles yet',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Create a circle to invite a caregiver or family member.',
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: () => _createCircle(context, ref),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Create circle'),
-                        ),
-                      ],
-                    ),
-                  )
-                : Column(
-                    children: [
-                      for (final circle in items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: AppCard(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => FamilyCircleScreen(
-                                  circleId: circle['id'] as String,
-                                  circleName: circle['name'] as String,
-                                  role: circle['role'] as String? ?? 'VIEWER',
-                                ),
+            const SizedBox(height: 16),
+            pending.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (items) => items.isEmpty
+                  ? const SizedBox.shrink()
+                  : AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Invitations waiting for you',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          for (final item in items)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                item['email'] as String? ?? 'Family invitation',
+                              ),
+                              subtitle: Text(
+                                'Role: ${item['role']} · ${item['status']}',
+                              ),
+                              trailing: IconButton(
+                                tooltip: 'Enter invitation code',
+                                icon: const Icon(Icons.key_rounded),
+                                onPressed: () =>
+                                    _acceptInvitation(context, ref),
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                const CircleAvatar(
-                                  backgroundColor: AppColors.accent,
-                                  child: Icon(
-                                    Icons.groups_rounded,
-                                    color: AppColors.primary,
+                        ],
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 12),
+            circles.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => ErrorRetryView(
+                message: describeApiError(error),
+                onRetry: () => ref.invalidate(familyCirclesProvider),
+              ),
+              data: (items) => items.isEmpty
+                  ? AppCard(
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.family_restroom_rounded,
+                            size: 44,
+                            color: AppColors.secondary,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No family circles yet',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Create a circle to invite a caregiver or family member.',
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: () => _createCircle(context, ref),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Create circle'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        for (final circle in items)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: AppCard(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => FamilyCircleScreen(
+                                    circleId: circle['id'] as String,
+                                    circleName: circle['name'] as String,
+                                    role: circle['role'] as String? ?? 'VIEWER',
                                   ),
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        circle['name'] as String,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
-                                      ),
-                                      Text(
-                                        '${circle['member_count']} members · ${circle['role']}',
-                                      ),
-                                    ],
+                              ),
+                              child: Row(
+                                children: [
+                                  const CircleAvatar(
+                                    backgroundColor: AppColors.accent,
+                                    child: Icon(
+                                      Icons.groups_rounded,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
-                                ),
-                                const Icon(Icons.chevron_right_rounded),
-                              ],
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          circle['name'] as String,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
+                                        ),
+                                        Text(
+                                          '${circle['member_count']} members · ${circle['role']}',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_right_rounded),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => _acceptInvitation(context, ref),
-            icon: const Icon(Icons.mail_outline_rounded),
-            label: const Text('Enter invitation code'),
-          ),
-        ],
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => _acceptInvitation(context, ref),
+              icon: const Icon(Icons.mail_outline_rounded),
+              label: const Text('Enter invitation code'),
+            ),
+          ],
+        ),
       ),
     );
   }

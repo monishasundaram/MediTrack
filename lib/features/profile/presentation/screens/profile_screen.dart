@@ -61,7 +61,7 @@ class ProfileScreen extends ConsumerWidget {
               icon: Icons.family_restroom_rounded,
               title: 'Family & Caregivers',
               subtitle: 'Manage circles, invitations and sharing consent',
-              onTap: () => context.push(AppRoutes.family),
+              onTap: () => context.go(AppRoutes.family),
             ),
             MenuTile(
               icon: Icons.contact_phone_outlined,

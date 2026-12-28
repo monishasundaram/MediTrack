@@ -165,9 +165,8 @@ class AlertRecord {
           : LocationFix(
               latitude: lat.toDouble(),
               longitude: lon.toDouble(),
-              timestamp: DateTime.parse(
-                at ?? j['created_at'] as String,
-              ).toLocal(),
+              timestamp: DateTime.parse(at ?? j['created_at'] as String)
+                  .toLocal(),
             ),
       failureReason: j['failure_reason'] as String?,
     );

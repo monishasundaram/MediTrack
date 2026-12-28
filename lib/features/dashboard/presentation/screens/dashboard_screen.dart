@@ -26,9 +26,8 @@ class DashboardScreen extends ConsumerWidget {
         child: summary.when(
           // Keep showing the old data while a refresh is in flight.
           skipLoadingOnReload: true,
-          loading: () => const _WithSos(
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () =>
+              const _WithSos(child: Center(child: CircularProgressIndicator())),
           error: (e, _) => _WithSos(
             child: ErrorRetryView(
               message: describeApiError(e),

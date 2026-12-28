@@ -60,7 +60,7 @@ void main() {
       await tester.tap(find.text(entry.key));
       await tester.pumpAndSettle();
       expect(find.text('page ${entry.value}'), findsOneWidget);
-      router.pop();
+      router.go(AppRoutes.profile);
       await tester.pumpAndSettle();
     }
   });

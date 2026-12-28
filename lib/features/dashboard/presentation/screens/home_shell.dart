@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/health_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 
-/// Bottom navigation shared by the four signed-in tabs. Each tab keeps its own
+/// Bottom navigation shared by the five signed-in tabs. Each tab keeps its own
 /// state (indexed stack), so switching tabs never rebuilds or refetches.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.navigationShell});
@@ -37,6 +37,11 @@ class HomeShell extends StatelessWidget {
             icon: Icon(Icons.event_outlined),
             selectedIcon: Icon(Icons.event_rounded),
             label: HealthStrings.navAppointments,
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.family_restroom_outlined),
+            selectedIcon: Icon(Icons.family_restroom_rounded),
+            label: 'Family',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

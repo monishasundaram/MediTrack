@@ -5,8 +5,8 @@ import '../../authentication/presentation/providers/protected_api_provider.dart'
 
 final medicineIntelligenceRepositoryProvider =
     Provider<MedicineIntelligenceRepository>(
-  (ref) => MedicineIntelligenceRepository(ref.watch(protectedApiProvider)),
-);
+      (ref) => MedicineIntelligenceRepository(ref.watch(protectedApiProvider)),
+    );
 
 class MedicineIntelligenceRepository {
   MedicineIntelligenceRepository(this._api);
@@ -18,12 +18,11 @@ class MedicineIntelligenceRepository {
   Future<Map<String, dynamic>> safety(String query) =>
       _api.get('/api/medicine-reference/safety', query: {'q': query});
 
-  Future<Map<String, dynamic>> explain(
-    String query, {
-    required bool consent,
-  }) =>
-      _api.post('/api/medicine-reference/explain',
-          body: {'query': query, 'consent': consent});
+  Future<Map<String, dynamic>> explain(String query, {required bool consent}) =>
+      _api.post(
+        '/api/medicine-reference/explain',
+        body: {'query': query, 'consent': consent},
+      );
 
   Future<Map<String, dynamic>> extractPrescription(String documentId) =>
       _api.post('/api/documents/$documentId/prescription-ocr');
@@ -31,7 +30,8 @@ class MedicineIntelligenceRepository {
   Future<Map<String, dynamic>> searchReviewedPrescription(
     String documentId,
     String medicineName,
-  ) =>
-      _api.post('/api/documents/$documentId/prescription-search',
-          body: {'medicine_name': medicineName});
+  ) => _api.post(
+    '/api/documents/$documentId/prescription-search',
+    body: {'medicine_name': medicineName},
+  );
 }

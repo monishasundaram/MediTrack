@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error_message.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/source_launcher.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/medicine_intelligence_repository.dart';
@@ -643,37 +644,81 @@ class _SearchResults extends StatelessWidget {
   }
 }
 
-/// Shows the address so it can be copied; the app has no browser launcher.
-class _SourceLink extends StatelessWidget {
+/// Opens https links in the browser; any address can still be copied.
+class _SourceLink extends ConsumerWidget {
   const _SourceLink(this.url);
   final String url;
 
+  Future<void> _open(BuildContext context, WidgetRef ref, Uri uri) async {
+    final launch = ref.read(sourceLauncherProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    var opened = false;
+    try {
+      opened = await launch(uri);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not open the link. Copy it instead.'),
+        ),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Align(
+  Widget build(BuildContext context, WidgetRef ref) => Align(
     alignment: Alignment.centerLeft,
     child: TextButton.icon(
       icon: const Icon(Icons.open_in_new, size: 18),
       label: const Text('View source link'),
-      onPressed: () => showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Reference URL'),
-          content: SelectableText(url),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: url));
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Copy link'),
+      onPressed: () {
+        final uri = secureSourceUri(url);
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Reference URL'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(url),
+                  if (uri == null) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Only secure https links can be opened. You can still '
+                      'copy this one.',
+                    ),
+                  ],
+                ],
+              ),
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: url));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Copy link'),
+              ),
+              if (uri != null)
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _open(context, ref, uri);
+                  },
+                  child: const Text('Open in browser'),
+                ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+      },
     ),
   );
 }

@@ -124,8 +124,16 @@ class _ReminderCard extends ConsumerWidget {
     final scheduler = ref.read(reminderSchedulerProvider);
     final coordinator = ref.read(reminderCoordinatorProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final wasDenied =
+        ref.read(reminderPermissionProvider).value == ReminderPermission.denied;
+    var stillDenied = false;
     try {
       await scheduler.requestPermission();
+      // Android stops showing its prompt after repeated refusals, and the
+      // request then returns without changing anything.
+      stillDenied =
+          wasDenied &&
+          await scheduler.permission() == ReminderPermission.denied;
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text(HealthStrings.remindersSettingsHint)),
@@ -133,7 +141,28 @@ class _ReminderCard extends ConsumerWidget {
     }
     if (context.mounted) ref.invalidate(reminderPermissionProvider);
     await coordinator.sync();
+    if (stillDenied && context.mounted) await _showSettingsHelp(context);
   }
+
+  Future<void> _showSettingsHelp(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Notifications are still off'),
+      content: const SingleChildScrollView(
+        child: Text(
+          'Android may not show the permission prompt again. To turn '
+          'reminders on, open your phone\'s Settings, then Apps, meditrack, '
+          'Notifications, and allow notifications.',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

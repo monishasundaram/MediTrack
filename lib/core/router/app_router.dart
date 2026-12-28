@@ -17,6 +17,9 @@ import '../../features/doses/presentation/screens/adherence_screen.dart';
 import '../../features/doses/presentation/screens/dose_details_screen.dart';
 import '../../features/doses/presentation/screens/history_screen.dart';
 import '../../features/doses/presentation/screens/schedule_screen.dart';
+import '../../features/emergency/presentation/screens/emergency_contacts_screen.dart';
+import '../../features/emergency/presentation/screens/emergency_history_screen.dart';
+import '../../features/emergency/presentation/screens/emergency_screen.dart';
 import '../../features/documents/domain/document.dart';
 import '../../features/documents/presentation/screens/document_details_screen.dart';
 import '../../features/documents/presentation/screens/document_list_screen.dart';
@@ -59,6 +62,9 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const family = '/family';
   static const settings = '/settings';
+  static const emergency = '/emergency';
+  static const emergencyContacts = '/emergency/contacts';
+  static const emergencyHistory = '/emergency/history';
 
   // Full-screen pages opened on top of the tabs
   static const addMedicine = '/medicines/add';
@@ -235,6 +241,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       GoRoute(path: AppRoutes.family, builder: (_, _) => const FamilyScreen()),
+      GoRoute(
+        path: AppRoutes.emergency,
+        builder: (_, _) => const EmergencyScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.emergencyContacts,
+        builder: (_, _) => const EmergencyContactsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.emergencyHistory,
+        builder: (_, _) => const EmergencyHistoryScreen(),
+      ),
       GoRoute(
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsScreen(),

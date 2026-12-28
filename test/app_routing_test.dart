@@ -13,10 +13,66 @@ import 'package:meditrack/features/medications/presentation/providers/medication
 import 'package:meditrack/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:meditrack/features/profile/presentation/providers/profile_provider.dart';
 import 'package:meditrack/features/welcome/presentation/screens/welcome_screen.dart';
-
+import 'package:meditrack/features/emergency/data/emergency_store.dart';
+import 'package:meditrack/features/emergency/domain/emergency.dart';
+import 'package:meditrack/features/emergency/presentation/providers/emergency_providers.dart';
+import 'package:meditrack/features/reminders/reminder_plan.dart';
+import 'package:meditrack/features/reminders/reminder_scheduler.dart';
 import 'fakes.dart';
+class _TestEmergencyStore implements EmergencyStore {
+  @override
+  Future<List<EmergencyContact>?> readContacts(String account) async => null;
 
+  @override
+  Future<void> writeContacts(
+    String account,
+    List<EmergencyContact> contacts,
+  ) async {}
+
+  @override
+  Future<String?> readName(String account) async => null;
+
+  @override
+  Future<void> writeName(String account, String name) async {}
+
+  @override
+  Future<List<Map<String, dynamic>>> readPending(String account) async => [];
+
+  @override
+  Future<void> writePending(
+    String account,
+    List<Map<String, dynamic>> items,
+  ) async {}
+
+  @override
+  Future<void> clearAll() async {}
+}
+
+class _TestReminderScheduler implements ReminderScheduler {
+  @override
+  Future<void> start(void Function(String? payload) onTap) async {}
+
+  @override
+  Future<void> replaceAll(
+    List<Reminder> reminders, {
+    Set<ReminderKind> keep = const {},
+  }) async {}
+
+  @override
+  Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<ReminderPermission> permission() async =>
+      ReminderPermission.unsupported;
+
+  @override
+  Future<void> requestPermission() async {}
+}
 class _App extends ConsumerWidget {
+
   const _App();
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
@@ -35,7 +91,9 @@ Future<ProviderContainer> pumpApp(
   final repo = auth ?? FakeAuthRepository(restored: savedSession);
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      authRepositoryProvider.overrideWithValue(repo),
+  authRepositoryProvider.overrideWithValue(repo),
+  emergencyStoreProvider.overrideWithValue(_TestEmergencyStore()),
+  reminderSchedulerProvider.overrideWithValue(_TestReminderScheduler()),
       dashboardRepositoryProvider
           .overrideWithValue(FakeDashboardRepository((_) async => sampleSummary())),
       medicationRepositoryProvider.overrideWithValue(FakeMedicationRepository()),
@@ -59,6 +117,7 @@ void main() {
     expect(find.byType(DashboardScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(WelcomeScreen), findsNothing);
+
     await closeApp(tester);
   });
 

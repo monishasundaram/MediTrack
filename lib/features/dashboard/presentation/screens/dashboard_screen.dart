@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_error_message.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../emergency/presentation/widgets/sos_entry.dart';
 import '../../domain/dashboard_summary.dart';
 import '../providers/dashboard_provider.dart';
 import '../widgets/adherence_card.dart';
@@ -25,10 +26,14 @@ class DashboardScreen extends ConsumerWidget {
         child: summary.when(
           // Keep showing the old data while a refresh is in flight.
           skipLoadingOnReload: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => ErrorRetryView(
-            message: describeApiError(e),
-            onRetry: () => ref.invalidate(dashboardSummaryProvider),
+          loading: () => const _WithSos(
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (e, _) => _WithSos(
+            child: ErrorRetryView(
+              message: describeApiError(e),
+              onRetry: () => ref.invalidate(dashboardSummaryProvider),
+            ),
           ),
           data: (s) => RefreshIndicator(
             onRefresh: () => ref.refresh(dashboardSummaryProvider.future),
@@ -40,7 +45,23 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-/// Order: header, AI search, today's progress, today's schedule, low stock
+class _WithSos extends StatelessWidget {
+  const _WithSos({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: SosEntry(),
+      ),
+      Expanded(child: child),
+    ],
+  );
+}
+
+/// Order: header, SOS, AI search, today's progress, today's schedule, low stock
 /// (only when needed), appointments, health overview.
 /// There is deliberately no "Quick actions" block and no separate "next dose"
 /// card: adding a medicine/appointment lives in each section's empty state and
@@ -56,6 +77,8 @@ class _DashboardContent extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
         DashboardHeader(summary: summary),
+        const SizedBox(height: 16),
+        const SosEntry(),
         const SizedBox(height: 16),
         const AiSearchEntry(),
         const SizedBox(height: 16),

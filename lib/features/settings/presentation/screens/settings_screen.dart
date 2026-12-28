@@ -36,6 +36,13 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'See your MediTrack notifications',
             onTap: () => context.push(AppRoutes.notifications),
           ),
+          const SectionHeader('Emergency'),
+          MenuTile(
+            icon: Icons.contact_phone_outlined,
+            title: 'Emergency contacts',
+            subtitle: 'People to alert in an emergency',
+            onTap: () => context.push(AppRoutes.emergencyContacts),
+          ),
           const SectionHeader('Privacy and security'),
           const _Info(
             Icons.health_and_safety_outlined,

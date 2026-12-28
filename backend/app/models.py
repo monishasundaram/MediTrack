@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -17,6 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -507,3 +509,77 @@ class SyncOperation(Base):
     result: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class EmergencyContact(Base):
+    """A person one user wants to reach in an emergency."""
+
+    __tablename__ = "emergency_contacts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "phone_key", name="uq_emergency_contacts_user_phone"),
+        Index(
+            "uq_emergency_contacts_one_primary",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_primary"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    contact_name: Mapped[str] = mapped_column(String(100))
+    phone_number: Mapped[str] = mapped_column(String(20))
+    # Last ten digits, so "+91 98765..." and "98765..." count as one number.
+    phone_key: Mapped[str] = mapped_column(String(10))
+    # Named `relation` here: `relationship` is SQLAlchemy's own function.
+    relation: Mapped[str | None] = mapped_column("relationship", String(50), nullable=True)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
+    # True = this contact receives emergency alerts.
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class EmergencyAlert(Base):
+    """What the app did during an emergency. Never proof of delivery."""
+
+    __tablename__ = "emergency_alerts"
+    __table_args__ = (
+        CheckConstraint(
+            "alert_type IN ('sms','call','location_share')",
+            name="ck_emergency_alerts_type",
+        ),
+        CheckConstraint(
+            "status IN ('prepared','user_confirmed','sms_composer_opened',"
+            "'call_dialer_opened','cancelled','failed')",
+            name="ck_emergency_alerts_status",
+        ),
+        CheckConstraint(
+            "(latitude IS NULL) = (longitude IS NULL)",
+            name="ck_emergency_alerts_coordinates",
+        ),
+        Index("ix_emergency_alerts_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    alert_type: Mapped[str] = mapped_column(String(20))
+    message: Mapped[str] = mapped_column(String(1000))
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    location_timestamp: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(24))
+    failure_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Snapshot of [{name, phone}], so history survives contact edits.
+    recipients: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

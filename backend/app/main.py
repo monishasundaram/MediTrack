@@ -13,6 +13,7 @@ from app.routers import (
     auth,
     dashboard,
     documents,
+    emergency,
     family,
     medications,
     medicine_reference,
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
     app.include_router(family.router)
     app.include_router(stock.router)
     app.include_router(sync.router)
+    app.include_router(emergency.router)
     app.include_router(web.router)
 
     @app.get("/health", tags=["meta"])

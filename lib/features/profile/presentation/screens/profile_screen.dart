@@ -63,6 +63,12 @@ class ProfileScreen extends ConsumerWidget {
               subtitle: 'Manage circles, invitations and sharing consent',
               onTap: () => context.push(AppRoutes.family),
             ),
+            MenuTile(
+              icon: Icons.contact_phone_outlined,
+              title: 'Emergency contacts',
+              subtitle: 'People to alert in an emergency',
+              onTap: () => context.push(AppRoutes.emergencyContacts),
+            ),
             const SectionHeader('App'),
             MenuTile(
               icon: Icons.notifications_outlined,

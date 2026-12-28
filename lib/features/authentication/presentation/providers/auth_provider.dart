@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../emergency/presentation/providers/emergency_providers.dart';
 import '../../data/remote_auth_repository.dart';
 import '../../data/session_storage.dart';
 import '../../domain/auth_exception.dart';
@@ -151,7 +152,12 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    final emergencyData = ref.read(emergencyStoreProvider);
     await _repo.logout();
     state = const AuthState(status: AuthStatus.unauthenticated);
+    // Cached emergency contacts must not outlive an explicit sign-out.
+    try {
+      await emergencyData.clearAll();
+    } catch (_) {}
   }
 }

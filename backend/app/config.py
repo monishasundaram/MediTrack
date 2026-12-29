@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     medicine_ai_api_key: SecretStr | None = None
     medicine_ai_timeout_seconds: float = 20.0
 
+    # Web Push public key (safe to share). Empty means browser push is off.
+    vapid_public_key: str = ""
+
     # Comma separated list of extra allowed browser origins.
     cors_origins: str = ""
     # Flutter web dev servers run on random localhost ports, so allow any.

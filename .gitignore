@@ -46,3 +46,23 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/private_storage/
+backend/uploads/
+*.sqlite
+*.sqlite3
+*.db
+
+# Local logs and generated reports
+*.log

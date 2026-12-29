@@ -114,7 +114,9 @@ class SettingsScreen extends StatelessWidget {
                 } catch (_) {}
                 if (!opened) {
                   messenger.showSnackBar(
-                    const SnackBar(content: Text('Could not open the browser.')),
+                    const SnackBar(
+                      content: Text('Could not open the browser.'),
+                    ),
                   );
                 }
               },
@@ -181,7 +183,7 @@ class _ReminderCard extends ConsumerWidget {
       content: const SingleChildScrollView(
         child: Text(
           'Android may not show the permission prompt again. To turn '
-          'reminders on, open your phone\'s Settings, then Apps, meditrack, '
+          'reminders on, open your phone\'s Settings, then Apps, MediTrack, '
           'Notifications, and allow notifications.',
         ),
       ),

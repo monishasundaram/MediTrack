@@ -61,6 +61,7 @@ class SourceStatusOut(BaseModel):
 class MedicineSearchOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    suggestions: list[str] = []
     query: str
     concepts: list[ConceptOut]
     dailymed_labels: list[DailyMedLabelOut]

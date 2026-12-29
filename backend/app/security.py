@@ -29,7 +29,7 @@ def needs_rehash(password_hash: str) -> bool:
     return _hasher.check_needs_rehash(password_hash)
 
 
-def create_access_token(user_id: uuid.UUID) -> tuple[str, int]:
+def create_access_token(user_id: uuid.UUID, version: int = 0) -> tuple[str, int]:
     """Returns (token, lifetime in seconds)."""
     settings = get_settings()
     now = datetime.now(timezone.utc)
@@ -37,6 +37,7 @@ def create_access_token(user_id: uuid.UUID) -> tuple[str, int]:
     payload = {
         "sub": str(user_id),
         "type": "access",
+        "ver": version,
         "iat": now,
         "exp": now + lifetime,
     }
@@ -48,7 +49,7 @@ def create_access_token(user_id: uuid.UUID) -> tuple[str, int]:
     return token, int(lifetime.total_seconds())
 
 
-def decode_access_token(token: str) -> uuid.UUID:
+def decode_access_claims(token: str) -> tuple[uuid.UUID, int]:
     """Raises jwt.ExpiredSignatureError / jwt.InvalidTokenError / ValueError."""
     settings = get_settings()
     payload = jwt.decode(
@@ -59,4 +60,9 @@ def decode_access_token(token: str) -> uuid.UUID:
     )
     if payload.get("type") != "access":
         raise jwt.InvalidTokenError("wrong token type")
-    return uuid.UUID(payload["sub"])
+    # Tokens issued before versions existed count as version 0.
+    return uuid.UUID(payload["sub"]), int(payload.get("ver", 0))
+
+
+def decode_access_token(token: str) -> uuid.UUID:
+    return decode_access_claims(token)[0]

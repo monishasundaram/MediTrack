@@ -7,6 +7,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/health_strings.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/source_launcher.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../profile/presentation/widgets/logout_button.dart';
@@ -44,31 +45,17 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => context.push(AppRoutes.emergencyContacts),
           ),
           const SectionHeader('Privacy and security'),
-          const _Info(
-            Icons.health_and_safety_outlined,
-            'Health information privacy',
-            'Your medicines, appointments and documents are personal. Avoid '
-                'leaving the app open on a shared phone.',
+          MenuTile(
+            icon: Icons.privacy_tip_outlined,
+            title: 'Privacy',
+            subtitle: 'What is stored and who can see it',
+            onTap: () => context.push(AppRoutes.privacy),
           ),
-          const _Info(
-            Icons.family_restroom_rounded,
-            'Family sharing and caregiver consent',
-            'Review your sharing consent in Family & Caregivers before and '
-                'after adding people to a circle.',
-          ),
-          const _Info(
-            Icons.lock_outline,
-            'Account security',
-            'Your sign-in token is kept in the phone\'s secure storage. Use a '
-                'password you do not use elsewhere and log out on shared '
-                'devices.',
-          ),
-          const _Info(
-            Icons.medication_outlined,
-            'Medicine data safety',
-            'The AI explanation asks for your consent first and sends the '
-                'medicine name with public reference excerpts, not your health '
-                'records.',
+          MenuTile(
+            icon: Icons.lock_outline,
+            title: 'Security',
+            subtitle: 'Password and signed-in devices',
+            onTap: () => context.push(AppRoutes.security),
           ),
           const SectionHeader('About MediTrack'),
           const _Info(
@@ -109,7 +96,45 @@ class SettingsScreen extends StatelessWidget {
             'I forgot my password',
             'Log out, then tap "Forgot Password?" on the login screen.',
           ),
+          Consumer(
+            builder: (context, ref, _) => MenuTile(
+              icon: Icons.bug_report_outlined,
+              title: 'Report a problem',
+              subtitle: 'Opens the MediTrack issue page in your browser',
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                var opened = false;
+                try {
+                  opened = await ref.read(sourceLauncherProvider)(
+                    Uri.https(
+                      'github.com',
+                      '/monishasundaram/MediTrack/issues',
+                    ),
+                  );
+                } catch (_) {}
+                if (!opened) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not open the browser.'),
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
           const SectionHeader('Account'),
+          MenuTile(
+            icon: Icons.edit_outlined,
+            title: 'Edit profile',
+            subtitle: 'Name and phone number',
+            onTap: () => context.push(AppRoutes.editProfile),
+          ),
+          MenuTile(
+            icon: Icons.password_rounded,
+            title: 'Change password',
+            subtitle: 'Needs your current password',
+            onTap: () => context.push(AppRoutes.changePassword),
+          ),
           MenuTile(
             icon: Icons.person_outline,
             title: HealthStrings.profile,
@@ -158,7 +183,7 @@ class _ReminderCard extends ConsumerWidget {
       content: const SingleChildScrollView(
         child: Text(
           'Android may not show the permission prompt again. To turn '
-          'reminders on, open your phone\'s Settings, then Apps, meditrack, '
+          'reminders on, open your phone\'s Settings, then Apps, MediTrack, '
           'Notifications, and allow notifications.',
         ),
       ),

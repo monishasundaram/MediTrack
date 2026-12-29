@@ -6,6 +6,7 @@ prescription text, patient details, medication schedules, or other private data.
 
 from __future__ import annotations
 
+import asyncio
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -132,6 +133,19 @@ class _JsonProvider:
         self._client = client
 
     async def _get_json(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
+        """One retry for failures that are usually momentary."""
+        try:
+            return await self._get_json_once(url, params)
+        except ProviderResponseError:
+            raise
+        except MedicineReferenceProviderError as exc:
+            cause = exc.__cause__
+            if isinstance(cause, httpx.HTTPStatusError) and cause.response.status_code < 500:
+                raise
+            await asyncio.sleep(0.3)
+            return await self._get_json_once(url, params)
+
+    async def _get_json_once(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
         try:
             if self._client is not None:
                 response = await self._client.get(url, params=params)
@@ -224,6 +238,19 @@ class RxNormProvider(_JsonProvider):
                 if len(results) >= limit:
                     return results
         return results
+
+
+    async def suggestions(self, name: str, *, limit: int = 5) -> list[str]:
+        """Spelling candidates from RxNorm. The person picks; nothing is assumed."""
+        query = _clean_query(name)
+        payload = await self._get_json(
+            f"{RXNORM_BASE_URL}/spellingsuggestions.json", {"name": query}
+        )
+        group = payload.get("suggestionGroup")
+        found = group.get("suggestionList") if isinstance(group, dict) else None
+        if not isinstance(found, dict):
+            return []
+        return [s for s in _strings(found.get("suggestion")) if s.lower() != query.lower()][:limit]
 
 
 class DailyMedProvider(_JsonProvider):

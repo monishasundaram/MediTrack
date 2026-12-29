@@ -10,6 +10,33 @@ class FamilyRepository {
   Future<Map<String, dynamic>> createCircle(String name) =>
       _api.post('/api/family/circles', body: {'name': name});
 
+  Future<void> renameCircle(String circleId, String name) async {
+    await _api.patch('/api/family/circles/$circleId', body: {'name': name});
+  }
+
+  Future<void> deleteCircle(String circleId) async {
+    await _api.delete('/api/family/circles/$circleId');
+  }
+
+  Future<void> leaveCircle(String circleId) async {
+    await _api.delete('/api/family/circles/$circleId/members/me');
+  }
+
+  Future<void> updateDependent(
+    String circleId,
+    String dependentId,
+    Map<String, dynamic> data,
+  ) async {
+    await _api.patch(
+      '/api/family/circles/$circleId/dependents/$dependentId',
+      body: data,
+    );
+  }
+
+  Future<void> deleteDependent(String circleId, String dependentId) async {
+    await _api.delete('/api/family/circles/$circleId/dependents/$dependentId');
+  }
+
   Future<List<Map<String, dynamic>>> members(String circleId) async =>
       _list(await _api.get('/api/family/circles/$circleId/members'));
 

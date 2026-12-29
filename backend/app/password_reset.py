@@ -100,6 +100,7 @@ def reset_password(db: Session, token: str, new_password: str) -> None:
     if user is None:  # defensive; the FK cascade normally prevents this
         raise AppError(400, "token_invalid", "This reset link is invalid or was already used. Please request a new one.")
     user.password_hash = hash_password(new_password)
+    user.token_version += 1  # sign out every existing session
     db.execute(
         update(PasswordResetToken)
         .where(PasswordResetToken.user_id == row.user_id, PasswordResetToken.used_at.is_(None))

@@ -28,6 +28,8 @@ String describeApiError(Object error) {
       'duplicate_appointment' => 'This appointment has already been saved.',
       'appointment_not_due' =>
         'A visit can be marked completed only on or after its day.',
+      'family_permission_denied' =>
+        'The circle owner has not given you permission to view this.',
       'already_a_member' => 'This person is already a member of the circle.',
       'invitation_pending' => 'An invitation is already waiting for this email. Revoke it to make a new one.',
       'invitation_email_mismatch' =>

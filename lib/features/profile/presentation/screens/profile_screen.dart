@@ -44,6 +44,13 @@ class ProfileScreen extends ConsumerWidget {
               ),
               data: (p) => _Header(p),
             ),
+            const SectionHeader('Account'),
+            MenuTile(
+              icon: Icons.edit_outlined,
+              title: 'Edit profile',
+              subtitle: 'Name and phone number',
+              onTap: () => context.push(AppRoutes.editProfile),
+            ),
             const SectionHeader('Health'),
             MenuTile(
               icon: Icons.folder_shared_outlined,
@@ -57,25 +64,7 @@ class ProfileScreen extends ConsumerWidget {
               subtitle: 'Search medicine references and safety labels',
               onTap: () => context.push(AppRoutes.medicineSearch),
             ),
-            MenuTile(
-              icon: Icons.family_restroom_rounded,
-              title: 'Family & Caregivers',
-              subtitle: 'Manage circles, invitations and sharing consent',
-              onTap: () => context.go(AppRoutes.family),
-            ),
-            MenuTile(
-              icon: Icons.contact_phone_outlined,
-              title: 'Emergency contacts',
-              subtitle: 'People to alert in an emergency',
-              onTap: () => context.push(AppRoutes.emergencyContacts),
-            ),
             const SectionHeader('App'),
-            MenuTile(
-              icon: Icons.notifications_outlined,
-              title: 'Notifications',
-              subtitle: 'Open your notification inbox',
-              onTap: () => context.push(AppRoutes.notifications),
-            ),
             MenuTile(
               icon: Icons.cloud_sync_outlined,
               title: 'Offline sync',

@@ -107,5 +107,24 @@ class ResetPasswordRequest(BaseModel):
         return validate_password_strength(v)
 
 
+class ProfileUpdate(BaseModel):
+    full_name: str = Field(min_length=2, max_length=100)
+    phone: str
+
+    # Same rules as registration.
+    _name = field_validator("full_name")(RegisterRequest._name.__func__)
+    _phone = field_validator("phone")(RegisterRequest._phone.__func__)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _password(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
 class MessageResponse(BaseModel):
     message: str

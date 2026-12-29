@@ -302,6 +302,24 @@ class _MedicineIntelligenceScreenState
       label: 'Search references',
       onPressed: _runSearch,
     ),
+    if (_search != null && _strings(_search!['suggestions']).isNotEmpty) ...[
+      const Text('Did you mean:'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final name in _strings(_search!['suggestions']))
+            ActionChip(
+              label: Text(name),
+              onPressed: _busy
+                  ? null
+                  : () {
+                      _query.text = name;
+                      _runSearch();
+                    },
+            ),
+        ],
+      ),
+    ],
     if (_search != null)
       _SearchResults(data: _search!)
     else if (_running != _Op.search && _errors[_Op.search] == null)

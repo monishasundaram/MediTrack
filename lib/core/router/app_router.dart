@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/account/account_screens.dart';
+import 'circular_reveal.dart';
+
 import '../../features/appointments/presentation/screens/appointment_browser_screen.dart';
 import '../../features/appointments/presentation/screens/appointment_details_screen.dart';
 import '../../features/appointments/presentation/screens/appointment_form_screen.dart';
@@ -78,6 +81,10 @@ abstract final class AppRoutes {
   static String editAppointmentPath(String id) => '/appointments/$id/edit';
   static const notifications = '/notifications';
   static const medicineSearch = '/medicine-search';
+  static const editProfile = '/settings/edit-profile';
+  static const changePassword = '/settings/change-password';
+  static const privacy = '/settings/privacy';
+  static const security = '/settings/security';
   static const schedule = '/schedule';
   static const history = '/history';
   static const adherence = '/adherence';
@@ -125,6 +132,12 @@ abstract final class AppRoutes {
   };
 }
 
+GoRoute _route(String path, GoRouterWidgetBuilder builder) => GoRoute(
+  path: path,
+  pageBuilder: (context, state) =>
+      circularRevealPage(state, builder(context, state)),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Bridges Riverpod auth changes into go_router redirects.
   final refresh = ValueNotifier<AuthState>(const AuthState());
@@ -149,7 +162,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (auth.profileSetupPending) {
           return loc == AppRoutes.profileSetup ? null : AppRoutes.profileSetup;
         }
-        return (isPublic ||
+        // A signed-in person may still open an emailed reset link.
+        return ((isPublic && loc != AppRoutes.resetPassword) ||
                 loc == AppRoutes.splash ||
                 loc == AppRoutes.profileSetup)
             ? AppRoutes.dashboard
@@ -168,32 +182,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) =>
             const Scaffold(body: Center(child: MediTrackLogo(size: 96))),
       ),
-      GoRoute(
-        path: AppRoutes.welcome,
-        builder: (_, _) => const WelcomeScreen(),
-      ),
-      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
-      GoRoute(
-        path: AppRoutes.register,
-        builder: (_, _) => const RegisterScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.forgotPassword,
-        builder: (_, _) => const ForgotPasswordScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.resetPassword,
-        builder: (_, state) =>
+      _route(AppRoutes.welcome, (_, _) => const WelcomeScreen()),
+      _route(AppRoutes.login, (_, _) => const LoginScreen()),
+      _route(AppRoutes.register, (_, _) => const RegisterScreen()),
+      _route(AppRoutes.forgotPassword, (_, _) => const ForgotPasswordScreen()),
+      _route(
+        AppRoutes.resetPassword,
+        (_, state) =>
             ResetPasswordScreen(token: state.uri.queryParameters['token']),
       ),
-      GoRoute(
-        path: '/offline-sync',
-        builder: (_, _) => const OfflineSyncScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.profileSetup,
-        // PLACEHOLDER until the Profile Setup screen is built.
-        builder: (_, _) => ComingSoonScreen(
+      _route('/offline-sync', (_, _) => const OfflineSyncScreen()),
+      // PLACEHOLDER until the Profile Setup screen is built.
+      _route(
+        AppRoutes.profileSetup,
+        (_, _) => ComingSoonScreen(
           title: 'Profile Setup',
           actionLabel: 'Continue to Dashboard',
           onAction: () =>
@@ -248,148 +250,116 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      GoRoute(
-        path: AppRoutes.emergency,
-        builder: (_, _) => const EmergencyScreen(),
+      _route(AppRoutes.emergency, (_, _) => const EmergencyScreen()),
+      _route(
+        AppRoutes.emergencyContacts,
+        (_, _) => const EmergencyContactsScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.emergencyContacts,
-        builder: (_, _) => const EmergencyContactsScreen(),
+      _route(
+        AppRoutes.emergencyHistory,
+        (_, _) => const EmergencyHistoryScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.emergencyHistory,
-        builder: (_, _) => const EmergencyHistoryScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.settings,
-        builder: (_, _) => const SettingsScreen(),
-      ),
+      _route(AppRoutes.settings, (_, _) => const SettingsScreen()),
+      _route(AppRoutes.editProfile, (_, _) => const EditProfileScreen()),
+      _route(AppRoutes.changePassword, (_, _) => const ChangePasswordScreen()),
+      _route(AppRoutes.privacy, (_, _) => const PrivacyScreen()),
+      _route(AppRoutes.security, (_, _) => const SecurityScreen()),
 
       // ---- Full-screen pages (static paths before ':id' paths) ----
-      GoRoute(
-        path: AppRoutes.addMedicine,
-        builder: (_, _) => const AddMedicineScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.medicineDetails,
-        builder: (_, state) =>
+      _route(AppRoutes.addMedicine, (_, _) => const AddMedicineScreen()),
+      _route(
+        AppRoutes.medicineDetails,
+        (_, state) =>
             MedicineDetailsScreen(medicineId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.editMedicine,
-        builder: (_, state) =>
+      _route(
+        AppRoutes.editMedicine,
+        (_, state) =>
             EditMedicineScreen(medicineId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.addAppointment,
-        builder: (_, _) => const AddAppointmentScreen(),
+      _route(AppRoutes.addAppointment, (_, _) => const AddAppointmentScreen()),
+      _route(
+        AppRoutes.allAppointments,
+        (_, _) => const AppointmentBrowserScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.allAppointments,
-        builder: (_, _) => const AppointmentBrowserScreen(),
+      _route(
+        AppRoutes.appointmentHistory,
+        (_, _) => const AppointmentBrowserScreen(history: true),
       ),
-      GoRoute(
-        path: AppRoutes.appointmentHistory,
-        builder: (_, _) => const AppointmentBrowserScreen(history: true),
-      ),
-      GoRoute(
-        path: AppRoutes.editAppointment,
-        builder: (_, state) =>
+      _route(
+        AppRoutes.editAppointment,
+        (_, state) =>
             EditAppointmentScreen(appointmentId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.appointmentDetails,
-        builder: (_, state) => AppointmentDetailsScreen(
+      _route(
+        AppRoutes.appointmentDetails,
+        (_, state) => AppointmentDetailsScreen(
           appointmentId: state.pathParameters['id']!,
         ),
       ),
-      GoRoute(
-        path: AppRoutes.schedule,
-        builder: (_, _) => const ScheduleScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.history,
-        builder: (_, _) => const HistoryScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.adherence,
-        builder: (_, _) => const AdherenceScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.doseDetails,
-        builder: (_, state) => DoseDetailsScreen(
+      _route(AppRoutes.schedule, (_, _) => const ScheduleScreen()),
+      _route(AppRoutes.history, (_, _) => const HistoryScreen()),
+      _route(AppRoutes.adherence, (_, _) => const AdherenceScreen()),
+      _route(
+        AppRoutes.doseDetails,
+        (_, state) => DoseDetailsScreen(
           scheduleId: state.pathParameters['scheduleId']!,
           date: state.uri.queryParameters['date'] ?? '',
         ),
       ),
-      GoRoute(
-        path: AppRoutes.stock,
-        builder: (_, _) => const StockOverviewScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.stockDetails,
-        builder: (_, state) =>
+      _route(AppRoutes.stock, (_, _) => const StockOverviewScreen()),
+      _route(
+        AppRoutes.stockDetails,
+        (_, state) =>
             StockDetailsScreen(medicineId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.updateStock,
-        builder: (_, state) =>
+      _route(
+        AppRoutes.updateStock,
+        (_, state) =>
             UpdateStockScreen(medicineId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.refillForm,
-        builder: (_, state) => RefillFormScreen(
+      _route(
+        AppRoutes.refillForm,
+        (_, state) => RefillFormScreen(
           medicineId: state.pathParameters['id']!,
           refillId: state.uri.queryParameters['refill'],
         ),
       ),
-      GoRoute(
-        path: AppRoutes.stockHistory,
-        builder: (_, state) =>
+      _route(
+        AppRoutes.stockHistory,
+        (_, state) =>
             RefillHistoryScreen(medicineId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.healthRecords,
-        builder: (_, _) => const HealthRecordsScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.documentList,
-        builder: (_, state) {
-          final wanted = state.uri.queryParameters['category'];
-          return DocumentListScreen(
-            initialCategory: wanted == null
-                ? null
-                : DocumentCategory.parse(wanted),
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.uploadDocument,
-        builder: (_, _) => const UploadDocumentScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.documentDetails,
-        builder: (_, state) =>
+      _route(AppRoutes.healthRecords, (_, _) => const HealthRecordsScreen()),
+      _route(AppRoutes.documentList, (_, state) {
+        final wanted = state.uri.queryParameters['category'];
+        return DocumentListScreen(
+          initialCategory: wanted == null
+              ? null
+              : DocumentCategory.parse(wanted),
+        );
+      }),
+      _route(AppRoutes.uploadDocument, (_, _) => const UploadDocumentScreen()),
+      _route(
+        AppRoutes.documentDetails,
+        (_, state) =>
             DocumentDetailsScreen(documentId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.documentPreview,
-        builder: (_, state) =>
+      _route(
+        AppRoutes.documentPreview,
+        (_, state) =>
             DocumentPreviewScreen(documentId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.editDocument,
-        builder: (_, state) =>
+      _route(
+        AppRoutes.editDocument,
+        (_, state) =>
             EditDocumentScreen(documentId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: AppRoutes.notifications,
-        builder: (_, _) => const NotificationsScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.medicineSearch,
-        // PLACEHOLDER: the AI medicine search module is built separately.
-        builder: (_, state) => MedicineIntelligenceScreen(
+      _route(AppRoutes.notifications, (_, _) => const NotificationsScreen()),
+      // PLACEHOLDER: the AI medicine search module is built separately.
+      _route(
+        AppRoutes.medicineSearch,
+        (_, state) => MedicineIntelligenceScreen(
           documentId: state.uri.queryParameters['documentId'],
         ),
       ),

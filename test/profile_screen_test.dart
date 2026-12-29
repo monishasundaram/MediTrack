@@ -26,8 +26,7 @@ void main() {
     final shortcuts = {
       'Health Records': AppRoutes.healthRecords,
       'Medicine intelligence': AppRoutes.medicineSearch,
-      'Family & Caregivers': AppRoutes.family,
-      'Notifications': AppRoutes.notifications,
+      'Edit profile': AppRoutes.editProfile,
       'Offline sync': '/offline-sync',
       'Settings': AppRoutes.settings,
     };

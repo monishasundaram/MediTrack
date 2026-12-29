@@ -1,235 +1,525 @@
-<div align="center">
-
+::: {align="center"}
 # MediTrack 💊
 
-**Your Health. Your Schedule. Your Care.**
+### Your Health. Your Schedule. Your Care.
 
-A medication management and family-care application for Android, built with Flutter and FastAPI.
+**A smarter way to organize medications, manage family care, and stay on
+top of everyday healthcare routines.**
 
-[![Download APK](https://img.shields.io/badge/Download-Android%20App-2F4156?style=for-the-badge&logo=android&logoColor=white)](https://github.com/monishasundaram/MediTrack/releases/latest)
+[![Download
+APK](https://img.shields.io/badge/Download-Android%20App-2F4156?style=for-the-badge&logo=android&logoColor=white)](https://github.com/monishasundaram/MediTrack/releases/latest)
 
 ![Version](https://img.shields.io/badge/Version-1.0.2-2F4156?style=flat-square)
+![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 
-[Features](#-features) · [Download](#-download) · [Architecture](#-architecture) · [Setup](#-getting-started) · [Security](#-security--privacy) · [Disclaimer](#-medical-disclaimer)
+[Features](#-features) · [Screenshots](#-application-preview) ·
+[Architecture](#-system-architecture) · [Technology](#-technology-stack)
+· [Installation](#-getting-started) · [Security](#-security--privacy)
+:::
 
-</div>
+------------------------------------------------------------------------
 
----
+## 📌 About the Project
 
-## 📌 Overview
+Managing medications, remembering dosage schedules, monitoring medicine
+supplies, and coordinating care for family members can become
+challenging when information is scattered across different applications.
 
-MediTrack brings everyday medication organization and family care into one mobile application. It helps users organize medicines, schedules, dose activity, refills, health documents, appointments and family-care relationships.
+**MediTrack** is an Android medication management and family-care
+application that brings these activities together in one place.
+
+Developed using **Flutter and FastAPI**, the application provides tools
+for organizing medicines, tracking dose activity, managing refills,
+maintaining health documents, organizing appointments, and coordinating
+family-care relationships.
+
+MediTrack aims to make everyday healthcare organization more structured,
+accessible, and convenient.
+
+### 🎯 Project Objectives
+
+-   Simplify medication and dosage management.
+-   Help users maintain consistent medication routines.
+-   Make medicine stock and refill information easier to monitor.
+-   Support family members and caregivers through managed access.
+-   Keep healthcare-related documents and appointments organized.
+-   Provide access to public medicine-reference information.
 
 ## ✨ Features
 
-| Area | What you can do |
-|---|---|
-| 💊 **Medications** | Add and manage medicines, dosage details and schedules; review dose history |
-| ⏰ **Reminders** | Receive medication notifications and record doses as Taken, Snoozed or Skipped |
-| 📊 **Adherence** | Review medication activity and adherence progress |
-| 📦 **Stock & Refills** | Track available stock, units per dose, refills and stock history |
-| 👨‍👩‍👧 **Family & Caregivers** | Create and manage family circles, members and care relationships with access boundaries |
-| 🚨 **Emergency** | Manage emergency contacts and view alert history; emergency communication is user-initiated |
-| 📁 **Health Records** | Upload and preview supported files in private server-side storage; extract text from supported prescription images for manual review |
-| 🏥 **Appointments** | Organize healthcare appointments |
-| 🤖 **Medicine Intelligence** | Search public reference information from RxNorm, DailyMed and openFDA, with optional consent-based AI explanations |
-| 📶 **Limited Offline Support** | Queue supported dose actions offline and manually sync them after reconnecting |
+  -----------------------------------------------------------------------
+  Module                              Capabilities
+  ----------------------------------- -----------------------------------
+  💊 Medication Management            Add, update, and manage medicines,
+                                      dosage information, and medication
+                                      schedules.
 
-## 📥 Download
+  ⏰ Medication Reminders             Receive scheduled notifications and
+                                      record doses as Taken, Snoozed, or
+                                      Skipped.
 
-**Latest Android release:** [Open MediTrack Releases](https://github.com/monishasundaram/MediTrack/releases/latest)
+  📊 Adherence Tracking               Review medication activity and
+                                      monitor adherence progress.
 
-Download the universal APK named **MediTrack-v1.0.2.apk** from the latest release assets. The release page is the single source for the current downloadable build.
+  📦 Stock & Refill Management        Track available medicine stock,
+                                      units per dose, refills, and stock
+                                      history.
+
+  👨‍👩‍👧 Family & Caregivers              Create and manage family circles,
+                                      members, and care relationships
+                                      with access boundaries.
+
+  🚨 Emergency Management             Maintain emergency contacts and
+                                      review alert history. Emergency
+                                      communication is user-initiated.
+
+  📁 Health Records                   Upload and preview supported
+                                      documents using protected
+                                      server-side storage.
+
+  📝 Prescription OCR                 Extract text from supported
+                                      prescription images for manual
+                                      verification.
+
+  🏥 Appointment Management           Organize healthcare appointments
+                                      and related information.
+
+  🤖 Medicine Intelligence            Search public medicine references
+                                      using RxNorm, DailyMed, and
+                                      openFDA, with optional
+                                      consent-based AI explanations.
+
+  📶 Limited Offline Support          Queue supported dose actions
+                                      offline and manually synchronize
+                                      them after reconnecting.
+  -----------------------------------------------------------------------
+
+## 📱 Application Preview
+
+The following screenshots showcase the MediTrack Android application.
+
+### Welcome & Dashboard
+
+```{=html}
+<p align="center">
+```
+`<img src="screenshots/welcome.webp" width="260" alt="MediTrack welcome screen"/>`{=html}
+  
+`<img src="screenshots/dashboard.webp" width="260" alt="MediTrack dashboard"/>`{=html}
+```{=html}
+</p>
+```
+### Emergency Assistance
+
+```{=html}
+<p align="center">
+```
+`<img src="screenshots/emergency.webp" width="260" alt="MediTrack emergency management"/>`{=html}
+```{=html}
+</p>
+```
+### Medicine Intelligence
+
+```{=html}
+<p align="center">
+```
+`<img src="screenshots/medicine-intelligence.webp" width="260" alt="MediTrack medicine intelligence"/>`{=html}
+```{=html}
+</p>
+```
+> Screenshots are stored in the repository's `screenshots/` directory.
+> Replace the image filenames above if your actual screenshot filenames
+> differ.
+
+## 📥 Download the Application
+
+::: {align="center"}
+### MediTrack v1.0.2
+
+[![Download
+MediTrack](https://img.shields.io/badge/Download%20Latest%20APK-2F4156?style=for-the-badge&logo=android&logoColor=white)](https://github.com/monishasundaram/MediTrack/releases/latest)
+:::
+
+Download the universal Android APK from the [GitHub Releases
+page](https://github.com/monishasundaram/MediTrack/releases/latest).
+
+**APK filename:** `MediTrack-v1.0.2.apk`
 
 **Minimum supported Android version:** Android 9 (Pie) or later.
 
-To install: download the APK on your Android device, open it, allow installation from that source if Android asks, and then register or sign in. When updating an existing installation, install the newer APK over the existing app rather than uninstalling first.
+### Installation Instructions
 
-## 🏗️ Architecture
+1.  Open the latest release page.
+2.  Download `MediTrack-v1.0.2.apk`.
+3.  Open the downloaded file on your Android device.
+4.  Allow installation from the selected source if Android requests
+    permission.
+5.  Complete the installation.
+6.  Register an account or sign in to start using MediTrack.
 
-```mermaid
+For updates, install the newer APK over the existing installation. Avoid
+uninstalling the existing application unless you have backed up any
+locally stored information you need.
+
+## 🏗️ System Architecture
+
+MediTrack follows a client-server architecture, separating the mobile
+application, backend services, database, and external integrations.
+
+``` mermaid
 flowchart TD
-    A[Flutter Android App] --> B[Riverpod State Management]
-    B -->|HTTPS / REST| C[FastAPI Backend]
-    C --> D[(PostgreSQL)]
-    C --> E[Private Document Storage]
-    C --> F[RxNorm / DailyMed / openFDA]
-    C --> G[Optional AI Provider]
+    A[Flutter Android Application]
+    B[Riverpod State Management]
+    C[FastAPI REST API]
+    D[(PostgreSQL Database)]
+    E[Private Document Storage]
+    F[Medicine Reference Services]
+    G[Optional AI Provider]
+
+    A --> B
+    B -->|HTTPS / REST| C
+    C --> D
+    C --> E
+    C --> F
+    C --> G
 ```
 
-## 🛠️ Tech Stack
+### Architecture Components
 
-| Layer | Technologies |
-|---|---|
-| Mobile | Flutter, Dart, Riverpod, GoRouter |
-| Networking | Dio, HTTP |
-| On-device | SQLite, Flutter Secure Storage, Flutter Local Notifications |
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
-| Database | PostgreSQL |
-| Document processing | Tesseract OCR, PyPDF |
-| Deployment | Render |
+  -----------------------------------------------------------------------
+  Component                           Responsibility
+  ----------------------------------- -----------------------------------
+  Flutter Application                 Mobile interface, navigation, user
+                                      interactions, and local
+                                      functionality.
+
+  Riverpod                            Application state management.
+
+  FastAPI                             Backend APIs, authentication,
+                                      validation, and business logic.
+
+  PostgreSQL                          Persistent application data
+                                      storage.
+
+  Private Document Storage            Protected storage for supported
+                                      health documents.
+
+  Medicine Reference Services         Retrieval of public
+                                      medicine-reference information.
+
+  Optional AI Provider                Consent-based explanations using
+                                      retrieved reference information.
+  -----------------------------------------------------------------------
+
+## 🛠️ Technology Stack
+
+  Layer                 Technologies
+  --------------------- -----------------------------
+  Mobile Development    Flutter, Dart
+  State Management      Riverpod
+  Navigation            GoRouter
+  API Communication     Dio, HTTP
+  Local Database        SQLite
+  Secure Storage        Flutter Secure Storage
+  Notifications         Flutter Local Notifications
+  Backend               Python, FastAPI
+  Data Validation       Pydantic
+  ORM                   SQLAlchemy
+  Database Migrations   Alembic
+  Database              PostgreSQL
+  Document Processing   Tesseract OCR, PyPDF
+  Medicine References   RxNorm, DailyMed, openFDA
+  Deployment            Render
+  Version Control       Git, GitHub
 
 ## 📂 Project Structure
 
-```text
+``` text
 MediTrack/
-├── android/              # Android configuration
-├── assets/               # App assets and branding
+│
+├── android/                     # Android configuration
+│
+├── assets/                      # Images, icons, and branding
+│
 ├── lib/
-│   ├── core/             # Shared app functionality
-│   └── features/         # Feature modules
+│   ├── core/                    # Shared application functionality
+│   └── features/                # Feature-based application modules
+│
 ├── backend/
-│   ├── app/              # FastAPI application
-│   ├── migrations/       # Alembic migrations
-│   ├── tests/            # Backend tests
+│   ├── app/                     # FastAPI application
+│   ├── migrations/              # Alembic database migrations
+│   ├── tests/                   # Backend test suite
 │   ├── requirements.txt
 │   └── .env.example
-├── test/                 # Flutter tests
+│
+├── screenshots/                 # Application screenshots
+│
+├── test/                        # Flutter tests
+│
 ├── pubspec.yaml
+├── pubspec.lock
+├── README.md
 ├── SETUP.md
 └── RELEASE_READINESS.md
 ```
 
 ## 🚀 Getting Started
 
-These commands use Windows PowerShell. See [SETUP.md](SETUP.md) for the complete development guide.
+Follow these instructions to run MediTrack in a local development
+environment.
 
 ### Prerequisites
 
-- Flutter SDK compatible with the Dart SDK constraint in `pubspec.yaml`
-- Android Studio and Android SDK
-- Python 3.12
-- PostgreSQL
-- Git
+Install the following:
 
-### 1. Clone the repository and install Flutter dependencies
+-   Flutter SDK compatible with the Dart SDK constraint in
+    `pubspec.yaml`
+-   Android Studio and Android SDK
+-   Python 3.12
+-   PostgreSQL
+-   Git
 
-```powershell
+### 1. Clone the Repository
+
+``` powershell
 git clone https://github.com/monishasundaram/MediTrack.git
 Set-Location MediTrack
+```
+
+Install Flutter dependencies:
+
+``` powershell
 flutter pub get
 ```
 
-### 2. Set up the backend
+### 2. Set Up the Backend
 
-```powershell
+Navigate to the backend directory:
+
+``` powershell
 Set-Location backend
+```
+
+Create a Python virtual environment:
+
+``` powershell
 py -3.12 -m venv .venv
+```
+
+Activate the environment:
+
+``` powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+``` powershell
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+Create the environment configuration:
+
+``` powershell
 Copy-Item .env.example .env
 ```
 
-### 3. Configure the backend
+### 3. Configure Environment Variables
 
-Edit `backend/.env` with your PostgreSQL connection details, a strong JWT secret and email settings. Optional medicine-reference and AI provider settings can also be configured.
+Open `backend/.env` and configure the required values:
 
-Generate a JWT secret:
+-   PostgreSQL database connection
+-   JWT secret
+-   Email configuration, where required
+-   Optional medicine-reference provider settings
+-   Optional AI provider settings
 
-```powershell
+Generate a secure JWT secret:
+
+``` powershell
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Never commit `.env` files, credentials, API keys, database passwords or signing keys.
+**Important:** Never commit `.env` files, passwords, API keys, database
+credentials, or signing keys to version control.
 
-### 4. Run database migrations and start the API
+### 4. Run Database Migrations
 
 From the `backend/` directory:
 
-```powershell
+``` powershell
 alembic upgrade head
+```
+
+Start the backend server:
+
+``` powershell
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Local health check: `http://127.0.0.1:8000/health`
+Backend health check:
 
-### 5. Run the Flutter application
+``` text
+http://127.0.0.1:8000/health
+```
 
-Open a second terminal at the repository root.
+### 5. Run the Flutter Application
 
-Android emulator:
+Open another terminal at the project root.
 
-```powershell
+**Android emulator:**
+
+``` powershell
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
-Physical Android device (use the computer's trusted Wi-Fi IPv4 address):
+**Physical Android device:**
 
-```powershell
+Replace the placeholders with your Android device ID and computer's
+Wi-Fi IPv4 address.
+
+``` powershell
 flutter run -d <ANDROID_DEVICE_ID> --dart-define=API_BASE_URL=http://<PC_WIFI_IPV4>:8000
 ```
 
-Production backend:
+**Production backend:**
 
-```powershell
+``` powershell
 flutter run --dart-define=API_BASE_URL=https://meditrack-api-7wys.onrender.com
 ```
 
-### 6. Build a release APK
+### 6. Build the Release APK
 
-```powershell
+From the project root:
+
+``` powershell
 flutter build apk --release --dart-define=API_BASE_URL=https://meditrack-api-7wys.onrender.com
 ```
 
-The generated APK is located at:
+The generated APK will be available at:
 
-```text
-build\app\outputs\flutter-apk\app-release.apk
+``` text
+build/app/outputs/flutter-apk/app-release.apk
 ```
 
 ## 🧪 Testing
 
-Run from the repository root:
+MediTrack includes Flutter and backend test suites.
 
-```powershell
+### Flutter
+
+Run static analysis:
+
+``` powershell
 flutter analyze
+```
+
+Run Flutter tests:
+
+``` powershell
 flutter test
 ```
 
-Run from `backend/`:
+### Backend
 
-```powershell
+Run these commands from the `backend/` directory.
+
+Validate Python source files:
+
+``` powershell
 python -m compileall app
+```
+
+Run backend tests:
+
+``` powershell
 pytest -q
 ```
 
 ## 🔐 Security & Privacy
 
-- Protected API operations use bearer-token authentication.
-- Passwords are hashed by the backend; authentication tokens are stored using secure device storage.
-- Health documents use private server-side storage and protected access.
-- Family and caregiver features enforce access boundaries.
-- AI explanations require explicit user consent. Requests include the medicine query and retrieved public reference excerpts; personal medication lists, schedules and patient records are not sent as part of those explanation requests.
-- Keep production secrets and private configuration outside source control.
+Security and privacy are important considerations because MediTrack
+works with personal and health-related information.
+
+The application includes the following security measures:
+
+-   Bearer-token authentication for protected API operations.
+-   Backend password hashing.
+-   Secure device storage for authentication tokens.
+-   Protected access to private health documents.
+-   Access boundaries for family and caregiver functionality.
+-   Explicit user consent for AI-assisted explanations.
+-   Separation of production secrets from source-controlled
+    configuration.
+
+AI explanation requests include the medicine query and retrieved public
+reference excerpts. Personal medication lists, schedules, and patient
+records are not included in those explanation requests.
+
+Users should protect their login credentials and avoid uploading
+unnecessary sensitive information.
 
 ## ⚕️ Medical Disclaimer
 
-MediTrack is a medication organization and health-information application. **It is not a substitute for qualified medical advice, diagnosis or treatment.**
+MediTrack is a medication organization and health-information
+application.
 
-- Medicine Intelligence provides reference information only. It does not prescribe, diagnose, check drug interactions, calculate doses or recommend treatment.
-- Reference coverage is primarily U.S.-based and does not establish Indian regulatory approval or availability.
-- Missing reference information does not mean a medicine has no risks.
-- Prescription OCR may be inaccurate. Manually verify all extracted text.
-- AI explanations may be incomplete or incorrect. Check them against the cited sources.
+**It is not a substitute for professional medical advice, diagnosis, or
+treatment.**
 
-Always consult a qualified healthcare professional for medical decisions.
+Please consider the following limitations:
+
+-   Medicine Intelligence provides reference information only.
+-   The application does not prescribe medicines, diagnose medical
+    conditions, calculate doses, recommend treatments, or perform
+    comprehensive drug-interaction checks.
+-   Medicine-reference coverage is primarily U.S.-based and does not
+    establish Indian regulatory approval or availability.
+-   Missing reference information does not mean a medicine is risk-free.
+-   Prescription OCR may produce inaccurate results. Extracted
+    information must be manually verified.
+-   AI-generated explanations may be incomplete or incorrect. Verify
+    information against reliable sources.
+
+Always consult a qualified healthcare professional before making medical
+decisions.
 
 ## 🤝 Contributing
 
-Fork the repository, create a feature branch, make your changes, run the Flutter and backend tests, and open a pull request with a clear description. Report bugs and feature requests through [GitHub Issues](https://github.com/monishasundaram/MediTrack/issues).
+Contributions, suggestions, and bug reports are welcome.
+
+To contribute:
+
+1.  Fork the repository.
+2.  Create a feature branch.
+3.  Implement your changes.
+4.  Run the Flutter and backend tests.
+5.  Submit a pull request with a clear description.
+
+For bugs and feature requests, visit [GitHub
+Issues](https://github.com/monishasundaram/MediTrack/issues).
 
 ## 📄 License
 
-No open-source license has been specified. Contact the repository owner before redistributing or reusing the source code.
+No open-source license has currently been specified for this repository.
+Contact the repository owner before redistributing or reusing the source
+code.
 
----
+------------------------------------------------------------------------
 
-<div align="center">
+::: {align="center"}
+### MediTrack
 
-[Repository](https://github.com/monishasundaram/MediTrack) · [Latest Release](https://github.com/monishasundaram/MediTrack/releases/latest) · [Backend API](https://meditrack-api-7wys.onrender.com)
+**Your Health. Your Schedule. Your Care.**
 
-</div>
+Built with Flutter and FastAPI.
+
+[GitHub Repository](https://github.com/monishasundaram/MediTrack) ·
+[Download Latest
+Release](https://github.com/monishasundaram/MediTrack/releases/latest) ·
+[Backend API](https://meditrack-api-7wys.onrender.com)
+:::

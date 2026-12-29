@@ -122,6 +122,9 @@ def test_search_marks_empty_source_as_no_match(client, monkeypatch):
         async def search(self, query, *, limit=10):
             return []
 
+        async def suggestions(self, query):
+            return ["ibuprofen"]
+
     class _EmptyDailyMed:
         async def search(self, query, *, limit=10):
             return []
@@ -139,6 +142,7 @@ def test_search_marks_empty_source_as_no_match(client, monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["concepts"] == []
+    assert response.json()["suggestions"] == ["ibuprofen"]
     assert {item["status"] for item in response.json()["sources"]} == {"no_match"}
 
 

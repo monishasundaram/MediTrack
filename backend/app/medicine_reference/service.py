@@ -99,7 +99,15 @@ async def search_medicine_reference(query: str, limit: int = 10) -> MedicineSear
         _run_provider("openfda", openfda.search(query, limit=min(limit, 5))),
     )
 
+    suggestions: list[str] = []
+    if not (concepts or labels or fda):
+        try:
+            suggestions = await rxnorm.suggestions(query)
+        except (MedicineReferenceProviderError, ValueError, TypeError):
+            pass  # Suggestions are a convenience; the source statuses still show.
+
     return MedicineSearchOut(
+        suggestions=suggestions,
         query=query.strip(),
         concepts=[ConceptOut.model_validate(asdict(item)) for item in concepts],
         dailymed_labels=[DailyMedLabelOut.model_validate(asdict(item)) for item in labels],

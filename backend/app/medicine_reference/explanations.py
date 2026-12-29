@@ -5,6 +5,7 @@ No account, prescription, medication schedule, or patient record is read.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 
@@ -47,6 +48,8 @@ def _evidence(search_result):
             item.retrieved_at, f"Label metadata title: {item.title}; published date: {item.published_date or 'not supplied'}. Full label text was not retrieved.")
     for item in search_result.fda_labels:
         for section, values in item.label_sections.items():
+            if section == "dosage_and_administration":
+                continue  # Never give the model dose text to paraphrase.
             add(item.source_id, item.source_name, item.source_url, item.jurisdiction,
                 item.retrieved_at, f"{section}: " + " ".join(values))
     return evidence, citations
@@ -86,11 +89,16 @@ async def _request_explanation(query, evidence, allowed_ids):
     }
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(timeout), follow_redirects=False) as client:
-            response = await client.post(
-                f"{base}/chat/completions", json=payload,
-                headers={"Authorization": f"Bearer {settings.medicine_ai_api_key.get_secret_value()}",
-                         "Content-Type": "application/json"},
-            )
+            for attempt in (1, 2):
+                response = await client.post(
+                    f"{base}/chat/completions", json=payload,
+                    headers={"Authorization": f"Bearer {settings.medicine_ai_api_key.get_secret_value()}",
+                             "Content-Type": "application/json"},
+                )
+                # One short retry when the provider is busy or briefly down.
+                if attempt == 2 or getattr(response, "status_code", 200) not in (429, 500, 502, 503):
+                    break
+                await asyncio.sleep(1.5)
             response.raise_for_status()
             body = response.json()
         parsed = json.loads(body["choices"][0]["message"]["content"])

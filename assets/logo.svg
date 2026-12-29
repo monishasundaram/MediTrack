@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="MediTrack logo">
+  <rect x="3" y="3" width="114" height="114" rx="28" fill="#0b1020" stroke="#1b5563" stroke-width="4"/>
+  <path d="M60 94C38 80 24 65 24 48c0-12 9-21 20-21 7 0 13 4 16 10 3-6 9-10 16-10 11 0 20 9 20 21 0 17-14 32-36 46z" fill="#0f2b38" stroke="#22d3ee" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M34 58h15l7-14 10 27 7-13h13" fill="none" stroke="#8b5cf6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

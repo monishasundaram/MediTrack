@@ -93,7 +93,8 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
     );
   }
 
-  Future<void> _compose(AlertType type) async {
+  /// [only] limits the message to one chosen contact.
+  Future<void> _compose(AlertType type, [EmergencyContact? only]) async {
     if (_busy) return;
     final contacts = ref.read(emergencyContactsProvider);
     if (contacts.value == null && contacts.isLoading) {
@@ -101,8 +102,11 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
       return;
     }
     final recipients = [
-      for (final c in contacts.value ?? const <EmergencyContact>[])
-        if (c.receivesAlerts) Recipient(c.name, c.phone),
+      if (only != null)
+        Recipient(only.name, only.phone)
+      else
+        for (final c in contacts.value ?? const <EmergencyContact>[])
+          if (c.receivesAlerts) Recipient(c.name, c.phone),
     ];
     if (recipients.isEmpty) {
       await _askForContacts();
@@ -355,9 +359,27 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
                     const Text('No emergency contacts yet.')
                   else
                     for (final c in list)
-                      Text(
-                        '${c.name}: ${c.phone}'
-                        '${c.receivesAlerts ? '' : ' (no alerts)'}',
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${c.name}: ${c.phone}'
+                              '${c.receivesAlerts ? '' : ' (no alerts)'}',
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Call ${c.name}',
+                            icon: const Icon(Icons.call_rounded),
+                            onPressed: () => _call(c.name, c.phone),
+                          ),
+                          IconButton(
+                            tooltip: 'Text ${c.name}',
+                            icon: const Icon(Icons.sms_rounded),
+                            onPressed: _busy
+                                ? null
+                                : () => _compose(AlertType.sms, c),
+                          ),
+                        ],
                       ),
                   const SizedBox(height: 10),
                   Text(

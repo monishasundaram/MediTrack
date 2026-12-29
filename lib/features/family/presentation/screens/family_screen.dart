@@ -252,6 +252,8 @@ class FamilyScreen extends ConsumerWidget {
   }
 }
 
+enum _CircleAction { rename, details, delete, leave }
+
 class FamilyCircleScreen extends ConsumerWidget {
   const FamilyCircleScreen({
     super.key,
@@ -263,6 +265,183 @@ class FamilyCircleScreen extends ConsumerWidget {
   final String circleId;
   final String circleName;
   final String role;
+
+  /// Runs a change, shows any failure, and reports whether it worked.
+  Future<bool> _attempt(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+      return true;
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(describeApiError(error))));
+      return false;
+    }
+  }
+
+  Future<bool> _confirm(
+    BuildContext context,
+    String title,
+    String body,
+    String action,
+  ) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _rename(
+    BuildContext context,
+    WidgetRef ref,
+    String current,
+  ) async {
+    var value = current;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit circle name'),
+        content: TextFormField(
+          initialValue: current,
+          maxLength: 80,
+          autofocus: true,
+          onChanged: (v) => value = v,
+          decoration: const InputDecoration(labelText: 'Circle name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, value.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.length < 2 || !context.mounted) return;
+    final repo = ref.read(familyRepositoryProvider);
+    if (await _attempt(context, () => repo.renameCircle(circleId, name))) {
+      ref.invalidate(familyCirclesProvider);
+    }
+  }
+
+  Future<void> _closeCircle(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool delete,
+  }) async {
+    final ok = await _confirm(
+      context,
+      delete ? 'Delete this circle?' : 'Leave this circle?',
+      delete
+          ? 'Members, invitations and dependent profiles in this circle are '
+                'removed permanently. Accounts and each person\'s own health '
+                'records are kept.'
+          : 'You will stop seeing this circle and sharing with it. Your own '
+                'health records are kept.',
+      delete ? 'Delete' : 'Leave',
+    );
+    if (!ok || !context.mounted) return;
+    final repo = ref.read(familyRepositoryProvider);
+    final navigator = Navigator.of(context);
+    final done = await _attempt(
+      context,
+      () => delete ? repo.deleteCircle(circleId) : repo.leaveCircle(circleId),
+    );
+    if (!done || !context.mounted) return;
+    ref.invalidate(familyCirclesProvider);
+    navigator.pop();
+  }
+
+  Future<void> _editDependent(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> item,
+  ) async {
+    var name = item['full_name'] as String;
+    var relation = item['relationship_label'] as String;
+    var allergies = item['allergies'] as String? ?? '';
+    Widget field(String label, String initial, ValueChanged<String> changed) =>
+        TextFormField(
+          initialValue: initial,
+          onChanged: changed,
+          decoration: InputDecoration(labelText: label),
+        );
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit dependent'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              field('Full name', name, (v) => name = v),
+              field('Relationship', relation, (v) => relation = v),
+              field('Allergies (optional)', allergies, (v) => allergies = v),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (save != true || !context.mounted) return;
+    final repo = ref.read(familyRepositoryProvider);
+    final done = await _attempt(
+      context,
+      () => repo.updateDependent(circleId, item['id'] as String, {
+        'full_name': name.trim(),
+        'relationship_label': relation.trim(),
+        'allergies': allergies.trim().isEmpty ? null : allergies.trim(),
+      }),
+    );
+    if (done) ref.invalidate(familyDependentsProvider(circleId));
+  }
+
+  Future<void> _removeDependent(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> item,
+  ) async {
+    final ok = await _confirm(
+      context,
+      'Remove dependent?',
+      'The profile for ${item['full_name']} will be deleted.',
+      'Remove',
+    );
+    if (!ok || !context.mounted) return;
+    final repo = ref.read(familyRepositoryProvider);
+    final done = await _attempt(
+      context,
+      () => repo.deleteDependent(circleId, item['id'] as String),
+    );
+    if (done) ref.invalidate(familyDependentsProvider(circleId));
+  }
 
   Future<void> _invite(BuildContext context, WidgetRef ref) async {
     final email = TextEditingController();
@@ -645,12 +824,73 @@ class FamilyCircleScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final members = ref.watch(familyMembersProvider(circleId));
-    final invitations = ref.watch(familyInvitationsProvider(circleId));
+    final circle = ref
+        .watch(familyCirclesProvider)
+        .value
+        ?.where((c) => c['id'] == circleId)
+        .firstOrNull;
+    final title = circle?['name'] as String? ?? circleName;
     final dependents = ref.watch(familyDependentsProvider(circleId));
     final profile = ref.watch(userProfileProvider);
     final isOwner = role == 'OWNER';
     return Scaffold(
-      appBar: AppBar(title: Text(circleName)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          PopupMenuButton<_CircleAction>(
+            tooltip: 'Circle options',
+            onSelected: (action) {
+              switch (action) {
+                case _CircleAction.rename:
+                  _rename(context, ref, title);
+                case _CircleAction.details:
+                  showDialog<void>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(title),
+                      content: Text(
+                        'Your role: $role\n'
+                        'Members: ${circle?['member_count'] ?? '-'}\n'
+                        'Created: ${(circle?['created_at'] as String? ?? '-').split('T').first}',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                  );
+                case _CircleAction.delete:
+                  _closeCircle(context, ref, delete: true);
+                case _CircleAction.leave:
+                  _closeCircle(context, ref, delete: false);
+              }
+            },
+            itemBuilder: (_) => [
+              if (isOwner)
+                const PopupMenuItem(
+                  value: _CircleAction.rename,
+                  child: Text('Edit circle name'),
+                ),
+              const PopupMenuItem(
+                value: _CircleAction.details,
+                child: Text('Circle details'),
+              ),
+              if (isOwner)
+                const PopupMenuItem(
+                  value: _CircleAction.delete,
+                  child: Text('Delete circle'),
+                )
+              else
+                const PopupMenuItem(
+                  value: _CircleAction.leave,
+                  child: Text('Leave circle'),
+                ),
+            ],
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -831,60 +1071,21 @@ class FamilyCircleScreen extends ConsumerWidget {
                             subtitle: Text(
                               '${item['relationship_label']}${(item['allergies'] as String?)?.isNotEmpty == true ? ' · Allergies recorded' : ''}',
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 20),
-          Text('Invitations', style: Theme.of(context).textTheme.titleLarge),
-          invitations.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (error, _) => ErrorRetryView(
-              message: describeApiError(error),
-              onRetry: () =>
-                  ref.invalidate(familyInvitationsProvider(circleId)),
-            ),
-            data: (items) => items.isEmpty
-                ? const Text('No invitations created.')
-                : AppCard(
-                    child: Column(
-                      children: [
-                        for (final item in items)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(item['email'] as String),
-                            subtitle: Text(
-                              '${item['role']} · ${item['status']}',
-                            ),
-                            trailing: isOwner && item['status'] == 'Pending'
-                                ? IconButton(
-                                    tooltip: 'Revoke invitation',
-                                    icon: const Icon(Icons.link_off_rounded),
-                                    onPressed: () async {
-                                      try {
-                                        await ref
-                                            .read(familyRepositoryProvider)
-                                            .revokeInvitation(
-                                              circleId,
-                                              item['id'] as String,
-                                            );
-                                        ref.invalidate(
-                                          familyInvitationsProvider(circleId),
-                                        );
-                                      } catch (error) {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                                SnackBar(
-                                                  content: Text(
-                                                    describeApiError(error),
-                                                  ),
-                                                ),
-                                              );
-                                        }
-                                      }
-                                    },
+                            trailing: isOwner
+                                ? PopupMenuButton<String>(
+                                    onSelected: (action) => action == 'edit'
+                                        ? _editDependent(context, ref, item)
+                                        : _removeDependent(context, ref, item),
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit'),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'remove',
+                                        child: Text('Remove'),
+                                      ),
+                                    ],
                                   )
                                 : null,
                           ),
@@ -892,10 +1093,84 @@ class FamilyCircleScreen extends ConsumerWidget {
                     ),
                   ),
           ),
+          if (isOwner) ...[
+            const SizedBox(height: 20),
+            Text('Invitations', style: Theme.of(context).textTheme.titleLarge),
+            Consumer(
+              builder: (context, ref, _) => ref
+                  .watch(familyInvitationsProvider(circleId))
+                  .when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, _) => ErrorRetryView(
+                      message: describeApiError(error),
+                      onRetry: () =>
+                          ref.invalidate(familyInvitationsProvider(circleId)),
+                    ),
+                    data: (items) => items.isEmpty
+                        ? const Text('No invitations created.')
+                        : AppCard(
+                            child: Column(
+                              children: [
+                                for (final item in items)
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(item['email'] as String),
+                                    subtitle: Text(
+                                      '${item['role']} · ${item['status']}',
+                                    ),
+                                    trailing:
+                                        isOwner && item['status'] == 'Pending'
+                                        ? IconButton(
+                                            tooltip: 'Revoke invitation',
+                                            icon: const Icon(
+                                              Icons.link_off_rounded,
+                                            ),
+                                            onPressed: () async {
+                                              try {
+                                                await ref
+                                                    .read(
+                                                      familyRepositoryProvider,
+                                                    )
+                                                    .revokeInvitation(
+                                                      circleId,
+                                                      item['id'] as String,
+                                                    );
+                                                ref.invalidate(
+                                                  familyInvitationsProvider(
+                                                    circleId,
+                                                  ),
+                                                );
+                                              } catch (error) {
+                                                if (context.mounted) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        describeApiError(error),
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              }
+                                            },
+                                          )
+                                        : null,
+                                  ),
+                              ],
+                            ),
+                          ),
+                  ),
+            ),
+          ],
           const SizedBox(height: 20),
           Text(
             'Shared health overview',
             style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const Text(
+            'Entries marked "You" are your own records, visible to you even '
+            'when your switches are off. Others see them only if you share.',
           ),
           const SizedBox(height: 8),
           _SharedOverview(circleId: circleId),
@@ -963,6 +1238,9 @@ class _SharedOverview extends ConsumerWidget {
     final appointments = ref.watch(familySharedAppointmentsProvider(circleId));
     final adherence = ref.watch(familySharedAdherenceProvider(circleId));
     final documents = ref.watch(familySharedDocumentsProvider(circleId));
+    final myId = ref.watch(userProfileProvider).value?.id;
+    String owner(Map<String, dynamic> item) =>
+        item['owner_user_id'] == myId ? 'You' : '${item['owner_name']}';
     return Column(
       children: [
         _SharedDataCard(
@@ -970,7 +1248,7 @@ class _SharedOverview extends ConsumerWidget {
           value: meds,
           titleFor: (item) => item['name'] as String? ?? 'Medication',
           subtitleFor: (item) =>
-              '${item['owner_name']} · ${item['dosage']} · ${(item['schedules'] as List? ?? const []).join(', ')}',
+              '${owner(item)} · ${item['dosage']} · ${(item['schedules'] as List? ?? const []).join(', ')}',
           emptyText: 'No medication details have been shared.',
         ),
         const SizedBox(height: 8),
@@ -979,7 +1257,7 @@ class _SharedOverview extends ConsumerWidget {
           value: appointments,
           titleFor: (item) => item['title'] as String? ?? 'Appointment',
           subtitleFor: (item) =>
-              '${item['owner_name']} · ${item['starts_at']} · ${item['status']}',
+              '${owner(item)} · ${item['starts_at']} · ${item['status']}',
           emptyText: 'No appointment details have been shared.',
         ),
         const SizedBox(height: 8),
@@ -987,14 +1265,16 @@ class _SharedOverview extends ConsumerWidget {
           title: 'Shared document details',
           value: documents,
           titleFor: (item) => item['title'] as String? ?? 'Health document',
-          subtitleFor: (item) => '${item['owner_name']} · ${item['category']}',
+          subtitleFor: (item) => '${owner(item)} · ${item['category']}',
           emptyText: 'No document details have been shared.',
         ),
         const SizedBox(height: 8),
         _SharedDataCard(
           title: 'Adherence summaries',
           value: adherence,
-          titleFor: (item) => item['full_name'] as String? ?? 'Member',
+          titleFor: (item) => item['user_id'] == myId
+              ? 'You'
+              : item['full_name'] as String? ?? 'Member',
           subtitleFor: (item) =>
               '${item['taken']}/${item['scheduled']} taken · ${item['adherence_percent']}%',
           emptyText: 'No adherence summaries have been shared.',

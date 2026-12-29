@@ -1,2 +1,2 @@
 /// Must match `version:` in pubspec.yaml (checked by test/app_info_test.dart).
-const appVersion = '1.0.1+2';
+const appVersion = '1.0.2+3';

@@ -36,7 +36,7 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="MediTrack API", version="1.0.1", lifespan=lifespan)
+    app = FastAPI(title="MediTrack API", version="1.0.2", lifespan=lifespan)
 
     app.add_middleware(UploadSizeLimit)  # added first, so CORS wraps it
     app.add_middleware(

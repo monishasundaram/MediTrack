@@ -142,3 +142,26 @@ def test_phase6_upgrade_keeps_existing_appointments(mig_engine):
             "SELECT title, status, appointment_type, remind_24h, "
             "updated_at = created_at FROM appointments")).one()
         assert tuple(row) == ("Old visit", "scheduled", "other", False, True)
+
+
+def test_soft_delete_upgrade_keeps_circles_and_audit_rows(mig_engine):
+    run(mig_engine, "upgrade", "0011")
+    with mig_engine.begin() as conn:
+        for sql in (
+            "INSERT INTO users (id, full_name, email, phone_number, password_hash) VALUES "
+            "('11111111-1111-1111-1111-111111111111','U','u@example.com','+911234567890','h')",
+            "INSERT INTO family_circles (id, owner_user_id, name) VALUES "
+            "('22222222-2222-2222-2222-222222222222',"
+            "'11111111-1111-1111-1111-111111111111','Home')",
+            "INSERT INTO family_audit_events (id, circle_id, action, resource_type, details) "
+            "VALUES ('33333333-3333-3333-3333-333333333333',"
+            "'22222222-2222-2222-2222-222222222222','circle.created','circle','{}')",
+        ):
+            conn.execute(text(sql))
+    run(mig_engine, "upgrade", "head")
+    with mig_engine.connect() as conn:
+        assert conn.scalar(text("SELECT deleted_at FROM family_circles")) is None
+        assert conn.scalar(text("SELECT count(*) FROM family_audit_events")) == 1
+        assert conn.scalar(text(
+            "SELECT tgenabled::text FROM pg_trigger WHERE tgname = "
+            "'trg_family_audit_immutable'")) == "O"

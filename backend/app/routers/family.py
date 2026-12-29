@@ -62,7 +62,21 @@ def _audit(db: Session, circle_id, actor: User, action: str,
     ))
 
 
+def _active_circle(db: Session, circle_id: uuid.UUID, lock: bool = False) -> FamilyCircle | None:
+    """The circle, unless it was deleted. With lock=True the row stays locked
+    until commit, so a write cannot slip in while the circle is being deleted."""
+    query = select(FamilyCircle).where(
+        FamilyCircle.id == circle_id, FamilyCircle.deleted_at.is_(None)
+    )
+    if lock:
+        query = query.with_for_update()
+    return db.scalar(query)
+
+
 def _member(db: Session, circle_id: uuid.UUID, user: User, lock: bool = False) -> FamilyMember:
+    # Always lock the circle before anything inside it, to avoid deadlocks.
+    if _active_circle(db, circle_id, lock) is None:
+        raise AppError(404, "family_not_found", "Family circle not found.")
     query = select(FamilyMember).where(
         FamilyMember.circle_id == circle_id,
         FamilyMember.user_id == user.id,
@@ -77,10 +91,7 @@ def _member(db: Session, circle_id: uuid.UUID, user: User, lock: bool = False) -
 
 
 def _owner(db: Session, circle_id: uuid.UUID, user: User, lock: bool = False) -> tuple[FamilyCircle, FamilyMember]:
-    circle = db.scalar(
-        select(FamilyCircle).where(FamilyCircle.id == circle_id)
-        .with_for_update() if lock else select(FamilyCircle).where(FamilyCircle.id == circle_id)
-    )
+    circle = _active_circle(db, circle_id, lock)
     if circle is None or circle.owner_user_id != user.id:
         raise AppError(404, "family_not_found", "Family circle not found.")
     return circle, _member(db, circle_id, user, lock=lock)
@@ -192,7 +203,8 @@ def list_circles(user: User = Depends(get_current_user),
     rows = db.execute(
         select(FamilyCircle, FamilyMember)
         .join(FamilyMember, FamilyMember.circle_id == FamilyCircle.id)
-        .where(FamilyMember.user_id == user.id, FamilyMember.status == "ACTIVE")
+        .where(FamilyMember.user_id == user.id, FamilyMember.status == "ACTIVE",
+               FamilyCircle.deleted_at.is_(None))
         .order_by(FamilyCircle.created_at.desc())
     ).all()
     return [_circle_out(db, circle, member) for circle, member in rows]
@@ -222,12 +234,17 @@ def rename_circle(circle_id: uuid.UUID, body: CircleCreate,
 @router.delete("/circles/{circle_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_circle(circle_id: uuid.UUID, user: User = Depends(get_current_user),
                   db: Session = Depends(get_db)) -> Response:
-    """Owner only. The database cascades to memberships, invitations, dependent
-    profiles and the circle's audit trail. Accounts and each person's own health
-    records are not part of a circle and are never touched."""
-    circle, _ = _owner(db, circle_id, user, lock=True)
-    db.delete(circle)
-    db.commit()
+    """Owner only. Marks the circle deleted; nothing is physically removed, so the
+    append-only audit trail stays intact. Repeating the request is a no-op."""
+    circle = db.scalar(
+        select(FamilyCircle).where(FamilyCircle.id == circle_id).with_for_update()
+    )
+    if circle is None or circle.owner_user_id != user.id:
+        raise AppError(404, "family_not_found", "Family circle not found.")
+    if circle.deleted_at is None:
+        circle.deleted_at = _now()
+        _audit(db, circle_id, user, "circle.deleted", "circle", circle_id)
+        db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -284,7 +301,10 @@ def list_invitations(circle_id: uuid.UUID, user: User = Depends(get_current_user
 @router.get("/invitations/pending", response_model=list[InvitationOut])
 def pending_invitations(user: User = Depends(get_current_user),
                         db: Session = Depends(get_db)) -> list[dict]:
-    invites = db.scalars(select(FamilyInvitation).where(
+    invites = db.scalars(select(FamilyInvitation).join(
+        FamilyCircle, FamilyCircle.id == FamilyInvitation.circle_id
+    ).where(
+        FamilyCircle.deleted_at.is_(None),
         FamilyInvitation.email == user.email,
         FamilyInvitation.accepted_at.is_(None),
         FamilyInvitation.rejected_at.is_(None),
@@ -294,17 +314,25 @@ def pending_invitations(user: User = Depends(get_current_user),
     return [_invitation_out(i) for i in invites]
 
 
+def _locked_invitation(db: Session, token: str) -> FamilyInvitation | None:
+    """Locks the invitation's circle, then the invitation (same order as revoke)."""
+    matches = FamilyInvitation.token_hash == _digest(token)
+    circle_id = db.scalar(select(FamilyInvitation.circle_id).where(matches))
+    if circle_id is None:
+        return None
+    _active_circle(db, circle_id, lock=True)
+    return db.scalar(select(FamilyInvitation).where(matches).with_for_update())
+
+
 @router.post("/invitations/accept", response_model=MemberOut)
 def accept_invitation(body: InvitationAccept, user: User = Depends(get_current_user),
                       db: Session = Depends(get_db)) -> dict:
-    invite = db.scalar(select(FamilyInvitation).where(
-        FamilyInvitation.token_hash == _digest(body.token)
-    ).with_for_update())
+    invite = _locked_invitation(db, body.token)
     if invite is None:
         raise AppError(404, "invitation_not_found", "Invitation not found.")
     if invite.email.lower() != user.email.lower():
         raise AppError(403, "invitation_email_mismatch", "Sign in with the email address that received this invitation.")
-    if _invitation_status(invite) != "Pending":
+    if _active_circle(db, invite.circle_id) is None or _invitation_status(invite) != "Pending":
         raise AppError(409, "invitation_not_pending", "This invitation is no longer available.")
     existing = db.scalar(select(FamilyMember).where(
         FamilyMember.circle_id == invite.circle_id,
@@ -342,12 +370,10 @@ def accept_invitation(body: InvitationAccept, user: User = Depends(get_current_u
 @router.post("/invitations/reject", response_model=InvitationOut)
 def reject_invitation(body: InvitationAccept, user: User = Depends(get_current_user),
                       db: Session = Depends(get_db)) -> dict:
-    invite = db.scalar(select(FamilyInvitation).where(
-        FamilyInvitation.token_hash == _digest(body.token)
-    ).with_for_update())
+    invite = _locked_invitation(db, body.token)
     if invite is None or invite.email.lower() != user.email.lower():
         raise AppError(404, "invitation_not_found", "Invitation not found.")
-    if _invitation_status(invite) != "Pending":
+    if _active_circle(db, invite.circle_id) is None or _invitation_status(invite) != "Pending":
         raise AppError(409, "invitation_not_pending", "This invitation is no longer available.")
     invite.rejected_at = _now()
     _audit(db, invite.circle_id, user, "invitation.rejected", "invitation", invite.id)
@@ -361,7 +387,7 @@ def reject_invitation(body: InvitationAccept, user: User = Depends(get_current_u
 def revoke_invitation(circle_id: uuid.UUID, invitation_id: uuid.UUID,
                       user: User = Depends(get_current_user),
                       db: Session = Depends(get_db)) -> dict:
-    _owner(db, circle_id, user)
+    _owner(db, circle_id, user, lock=True)
     invite = db.scalar(select(FamilyInvitation).where(
         FamilyInvitation.id == invitation_id,
         FamilyInvitation.circle_id == circle_id,
@@ -485,7 +511,7 @@ def update_consent(circle_id: uuid.UUID, body: ConsentUpdate,
 def create_dependent(circle_id: uuid.UUID, body: DependentCreate,
                      user: User = Depends(get_current_user),
                      db: Session = Depends(get_db)) -> FamilyDependent:
-    _owner(db, circle_id, user)
+    _owner(db, circle_id, user, lock=True)
     dependent = FamilyDependent(circle_id=circle_id, created_by_user_id=user.id,
                                 **body.model_dump())
     db.add(dependent)
@@ -511,7 +537,7 @@ def list_dependents(circle_id: uuid.UUID, user: User = Depends(get_current_user)
 def update_dependent(circle_id: uuid.UUID, dependent_id: uuid.UUID,
                      body: DependentUpdate, user: User = Depends(get_current_user),
                      db: Session = Depends(get_db)) -> FamilyDependent:
-    _owner(db, circle_id, user)
+    _owner(db, circle_id, user, lock=True)
     dependent = db.scalar(select(FamilyDependent).where(
         FamilyDependent.id == dependent_id, FamilyDependent.circle_id == circle_id
     ).with_for_update())
@@ -531,7 +557,7 @@ def update_dependent(circle_id: uuid.UUID, dependent_id: uuid.UUID,
 def delete_dependent(circle_id: uuid.UUID, dependent_id: uuid.UUID,
                      user: User = Depends(get_current_user),
                      db: Session = Depends(get_db)) -> Response:
-    _owner(db, circle_id, user)
+    _owner(db, circle_id, user, lock=True)
     dependent = db.scalar(select(FamilyDependent).where(
         FamilyDependent.id == dependent_id, FamilyDependent.circle_id == circle_id
     ).with_for_update())

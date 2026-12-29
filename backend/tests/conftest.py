@@ -7,9 +7,10 @@ import os
 
 os.environ["POSTGRES_DB"] = os.environ.get("TEST_POSTGRES_DB", "meditrack_test")
 os.environ.setdefault("JWT_SECRET", "test-secret-" + "x" * 40)
-os.environ["REQUIRE_MIGRATIONS"] = "false"  # schema comes from create_all here
+os.environ["REQUIRE_MIGRATIONS"] = "false"  # the _schema fixture migrates
 
 import pytest
+from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
@@ -34,14 +35,21 @@ def _ensure_test_database() -> None:
 
 _ensure_test_database()
 
-from app.database import Base, SessionLocal, engine  # noqa: E402
+from app.database import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.migrations_util import alembic_config  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
 def _schema():
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
+    """Built by the real migrations, not create_all: create_all does not create
+    database triggers, which hid the family circle deletion bug."""
+    cfg = alembic_config()
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "head")
     yield
     engine.dispose()
 

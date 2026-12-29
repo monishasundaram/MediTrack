@@ -351,9 +351,9 @@ class FamilyCircleScreen extends ConsumerWidget {
       context,
       delete ? 'Delete this circle?' : 'Leave this circle?',
       delete
-          ? 'Members, invitations and dependent profiles in this circle are '
-                'removed permanently. Accounts and each person\'s own health '
-                'records are kept.'
+          ? 'This circle closes for everyone and cannot be restored in the '
+                'app. Its records are retained for the audit history. '
+                'Accounts and each person\'s own health records are kept.'
           : 'You will stop seeing this circle and sharing with it. Your own '
                 'health records are kept.',
       delete ? 'Delete' : 'Leave',

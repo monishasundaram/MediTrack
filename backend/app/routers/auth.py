@@ -40,7 +40,7 @@ def get_user_by_email(db: Session, email: str) -> User | None:
 
 
 def _token_response(user: User) -> TokenResponse:
-    token, expires_in = create_access_token(user.id)
+    token, expires_in = create_access_token(user.id, user.token_version)
     return TokenResponse(
         access_token=token, expires_in=expires_in, user=UserOut.model_validate(user)
     )

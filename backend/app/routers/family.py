@@ -219,6 +219,18 @@ def rename_circle(circle_id: uuid.UUID, body: CircleCreate,
     return _circle_out(db, circle, member)
 
 
+@router.delete("/circles/{circle_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_circle(circle_id: uuid.UUID, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)) -> Response:
+    """Owner only. The database cascades to memberships, invitations, dependent
+    profiles and the circle's audit trail. Accounts and each person's own health
+    records are not part of a circle and are never touched."""
+    circle, _ = _owner(db, circle_id, user, lock=True)
+    db.delete(circle)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/circles/{circle_id}/invitations", response_model=InvitationCreated,
              status_code=status.HTTP_201_CREATED)
 def create_invitation(circle_id: uuid.UUID, body: InvitationCreate,

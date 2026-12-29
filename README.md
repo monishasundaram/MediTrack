@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="logo.svg" width="120" alt="MediTrack logo" />
+<img src="assets/logo.svg" width="120" alt="MediTrack logo" />
 
 # MediTrack
 

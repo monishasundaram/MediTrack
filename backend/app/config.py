@@ -35,7 +35,10 @@ class Settings(BaseSettings):
     # Custom scheme the Android app listens for.
     app_deep_link: str = "meditrack:///reset-password"
     # "console" prints the email to the server terminal (development only).
-    email_backend: Literal["console", "smtp"] = "console"
+    # "brevo" sends over HTTPS, which works on hosts that block SMTP ports
+    # (Render's free web services block 25, 465 and 587).
+    email_backend: Literal["console", "smtp", "brevo"] = "console"
+    brevo_api_key: SecretStr = SecretStr("")
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""
@@ -77,6 +80,8 @@ class Settings(BaseSettings):
     def _email_settings_are_safe(self) -> "Settings":
         if self.email_backend == "smtp" and not self.smtp_host:
             raise ValueError("SMTP_HOST is required when EMAIL_BACKEND=smtp")
+        if self.email_backend == "brevo" and not self.brevo_api_key.get_secret_value():
+            raise ValueError("BREVO_API_KEY is required when EMAIL_BACKEND=brevo")
         if self.app_env == "production" and self.email_backend == "console":
             raise ValueError(
                 "EMAIL_BACKEND=console prints reset links to the terminal and "

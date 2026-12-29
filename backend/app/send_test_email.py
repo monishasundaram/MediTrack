@@ -13,11 +13,14 @@ def main(argv: list[str]) -> int:
         print("Usage: python -m app.send_test_email you@example.com")
         return 2
     settings = get_settings()
-    if settings.email_backend != "smtp":
+    if settings.email_backend == "console":
         print("EMAIL_BACKEND is 'console', so nothing is emailed (it only prints).")
-        print("Set EMAIL_BACKEND=smtp and the SMTP_* values in .env, then try again.")
+        print("Set EMAIL_BACKEND=brevo (or smtp) with its settings, then try again.")
         return 2
-    print(f"Sending via {settings.smtp_host}:{settings.smtp_port} as {settings.smtp_username or '(no login)'} ...")
+    if settings.email_backend == "brevo":
+        print(f"Sending through the Brevo API as {settings.smtp_from} ...")
+    else:
+        print(f"Sending via {settings.smtp_host}:{settings.smtp_port} as {settings.smtp_username or '(no login)'} ...")
     try:
         mailer.get_email_sender().send(
             argv[1], "MediTrack test email", "If you can read this, MediTrack can send email."
